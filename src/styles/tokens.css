@@ -1,0 +1,31 @@
+:root {
+  --abismo: #04202c;
+  --abismo-2: #071c24;
+  --verde-mar: #1d5e66;
+  --turquesa: #2fb3b8;
+  --turquesa-escura: #1f8f95;
+  --areia: #efe6d6;
+  --cal: #f7f5f0;
+  --tinta: #0b2129;
+  --tinta-2: #4d5f64;
+  --sol: #e8742c;
+
+  /* interpolados pelo scroll (tone.js) */
+  --bg: var(--abismo);
+  --fg: var(--cal);
+
+  --f-script: 'Monsieur La Doulaise', cursive;
+  --f-serif: 'Instrument Serif', Georgia, serif;
+  --f-sans: 'Figtree Variable', system-ui, sans-serif;
+
+  --gutter: clamp(20px, 3.4vw, 56px);
+  --nav-h: 96px;
+
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --e-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --e-inout: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@media (max-width: 759px) {
+  :root { --nav-h: 72px; }
+}

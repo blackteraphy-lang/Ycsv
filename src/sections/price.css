@@ -1,0 +1,73 @@
+/* ===== A diária: o dia no relógio ===== */
+.price__pin {
+  height: 100vh;
+  height: 100lvh;
+  padding: calc(var(--nav-h) + 12px) var(--gutter) 40px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(20px, 3vw, 48px);
+}
+.price__title { font-size: clamp(42px, 5vw, 92px); }
+.dial { position: relative; width: min(560px, calc(100lvh - var(--nav-h) - 150px), 40vw); aspect-ratio: 1; }
+.dial__svg { width: 100%; height: 100%; overflow: visible; }
+.dial__night { fill: none; stroke: rgba(11, 33, 41, 0.35); stroke-width: 1.2; stroke-dasharray: 1 6; stroke-linecap: round; }
+.dial__day { fill: none; stroke: rgba(11, 33, 41, 0.2); stroke-width: 1; }
+.dial__wake { fill: none; stroke: var(--turquesa); stroke-width: 7; stroke-linecap: round; transform: rotate(90deg); transform-origin: 200px 200px; }
+.dial__ticks line { stroke: var(--tinta); stroke-width: 1; }
+.dial__ticks line.big { stroke-width: 1.4; }
+.dial__ticks text { fill: var(--tinta-2); font-family: var(--f-sans); font-size: 10px; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.dial__items circle { fill: var(--cal); stroke: var(--turquesa-escura); stroke-width: 2; transition: fill 0.4s var(--e-out); }
+.dial__items g.is-on circle { fill: var(--turquesa); }
+.dial__boat path { fill: var(--tinta); stroke: var(--cal); stroke-width: 1.5; }
+.dial__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.dial__price { font-family: var(--f-serif); font-size: clamp(44px, 5.2vw, 92px); line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.dial__sub { margin-top: 18px; font-size: 11px; letter-spacing: 0.34em; }
+.dial__now {
+  margin-top: 20px;
+  height: 1.4em;
+  overflow: hidden;
+  font-size: 15px;
+  color: var(--turquesa-escura);
+}
+.dial__nowin { display: block; }
+.dial__nowin b { font-weight: 600; margin-right: 0.35em; }
+.dial__labels { position: absolute; inset: 0; pointer-events: none; }
+.dial__labels li {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 15px;
+  opacity: 0.4;
+  transition: opacity 0.6s var(--e-out), color 0.6s var(--e-out);
+}
+.dial__labels li b { font-weight: 600; margin-right: 0.3em; }
+.dial__labels li.is-past { opacity: 1; }
+.dial__labels li.is-now { opacity: 1; color: var(--turquesa-escura); }
+.price__side { justify-self: end; max-width: 280px; }
+.price__p { font-size: 17px; }
+.price__side .btn-line { margin-top: 30px; }
+.btn-line--sol { color: var(--sol); height: 58px; padding: 0 44px; font-size: 18px; }
+.btn-line--sol:hover { background: var(--sol); color: var(--cal); }
+
+@media (max-width: 1100px) {
+  .price__pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; justify-items: center; text-align: center; gap: 12px; }
+  .price__title { font-size: clamp(36px, 8vw, 60px); }
+  .dial { width: min(80vw, 46lvh); }
+  .dial__labels { display: none; }
+  .price__side { justify-self: center; }
+  .price__side .btn-line { margin-top: 16px; }
+  .dial__price { font-size: clamp(36px, 10vw, 60px); }
+  .dial__sub { margin-top: 10px; font-size: 9.5px; }
+  .dial__now { margin-top: 12px; font-size: 14px; }
+  .price__p { font-size: 15px; }
+  .btn-line--sol { height: 50px; padding: 0 30px; font-size: 16px; }
+}

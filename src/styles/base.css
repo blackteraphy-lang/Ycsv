@@ -1,0 +1,93 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--abismo); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+body {
+  margin: 0;
+  background: var(--abismo);
+  color: var(--cal);
+  font-family: var(--f-sans);
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+img, svg, canvas { display: block; max-width: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+h1, h2, h3, p { margin: 0; font-weight: 400; }
+::selection { background: var(--turquesa); color: var(--abismo); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- títulos: script + serifa na mesma linha de base (type.js) */
+.duo {
+  font-family: var(--f-serif);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.022em;
+}
+.duo .s {
+  --m: 0;
+  display: inline-block;
+  font-family: var(--f-script);
+  font-size: 1.5em;
+  letter-spacing: 0;
+  line-height: 1;
+  /* folga grande: o traço de entrada nunca encosta na borda da máscara */
+  padding: 0.35em 0.35em 0.3em;
+  margin: -0.35em -0.3em -0.3em -0.35em;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc((100 - var(--m)) * 1.2% - 20%), transparent calc((100 - var(--m)) * 1.2%));
+  mask-image: linear-gradient(90deg, #000 calc((100 - var(--m)) * 1.2% - 20%), transparent calc((100 - var(--m)) * 1.2%));
+}
+.duo .w {
+  display: inline-block;
+  /* cada palavra na própria máscara, com folga para acento e descendente */
+  clip-path: inset(-0.32em -0.12em -0.26em -0.12em);
+}
+.duo .wi { display: inline-block; will-change: transform; }
+.pl { display: block; }
+
+/* rótulos */
+.label {
+  font-family: var(--f-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.btn-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  height: 44px;
+  padding: 0 22px;
+  border: 1px solid currentColor;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition: background-color 0.5s var(--e-out), color 0.5s var(--e-out);
+}
+.btn-line .arrow,
+.btn-fill .arrow {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: width 0.6s var(--e-out), opacity 0.4s var(--e-out), transform 0.6s var(--e-out);
+}
+.btn-line:hover .arrow,
+.btn-fill:hover .arrow,
+.btn-line:focus-visible .arrow,
+.btn-fill:focus-visible .arrow { width: 1.1em; opacity: 1; transform: none; }
+
+:focus-visible { outline: 1px solid var(--turquesa); outline-offset: 4px; }
+
+section { position: relative; }

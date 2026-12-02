@@ -1,0 +1,56 @@
+/* ===== Rodapé: boa noite ===== */
+.foot {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--nav-h) + 40px) var(--gutter) 28px;
+  background: var(--abismo);
+  color: var(--cal);
+  overflow: hidden;
+}
+.foot__top { text-align: center; }
+.foot__time {
+  font-family: var(--f-serif);
+  font-size: clamp(110px, 19vw, 320px);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.foot__night {
+  font-family: var(--f-script);
+  font-size: clamp(56px, 7.4vw, 128px);
+  color: var(--turquesa);
+  line-height: 1;
+  margin-top: -0.1em;
+  padding: 0.2em 0.3em;
+}
+.foot__cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: clamp(40px, 7vh, 80px);
+  font-size: 16px;
+}
+.foot__cols p { padding: 22px clamp(14px, 1.6vw, 28px); border-left: 1px solid rgba(247, 245, 240, 0.18); border-top: 1px solid rgba(247, 245, 240, 0.18); }
+.foot__cols a { transition: color 0.4s var(--e-out); }
+.foot__cols a:hover { color: var(--turquesa); }
+.foot__big { position: relative; margin-top: auto; padding-top: 40px; }
+.foot__word {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--f-serif);
+  font-size: 27vw;
+  line-height: 0.74;
+  letter-spacing: 0;
+  overflow: hidden;
+  padding-top: 0.06em;
+  margin: 0 -0.02em;
+}
+.foot__word span { display: block; will-change: transform; }
+.foot__water { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--turquesa); box-shadow: 0 0 16px rgba(47, 179, 184, 0.6); }
+.foot__legal { margin-top: 22px; font-size: 11.5px; letter-spacing: 0.04em; color: rgba(247, 245, 240, 0.5); }
+
+@media (max-width: 759px) {
+  .foot__cols { grid-template-columns: 1fr; }
+  .foot__cols p { border-left: 0; padding-left: 0; }
+}

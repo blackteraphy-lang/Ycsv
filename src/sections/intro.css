@@ -1,0 +1,7 @@
+/* ===== Abertura =====
+   O estilo crítico (classe intro-on, clip-path circle(0) no palco) está inline no <head>.
+   Aqui ficam os detalhes depois que o CSS carrega. */
+html.intro-on .day__stage { clip-path: circle(0px at 50% 50%); }
+html.intro-on .where,
+html.intro-on .day__caption { visibility: hidden; }
+html.intro-done .intro { display: none; }

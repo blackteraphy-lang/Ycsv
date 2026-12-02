@@ -1,0 +1,224 @@
+/* ===== Fundo interpolado (tone.js) para barco, roteiros e diária ===== */
+.tone { background: var(--bg); color: var(--fg); }
+
+/* ===== O barco: a planta plotada ===== */
+.boat {
+  color: var(--cal);
+  background-image:
+    linear-gradient(rgba(47, 179, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 179, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: -1px -1px;
+}
+.boat__pin {
+  height: 100vh;
+  height: 100lvh;
+  padding: calc(var(--nav-h) + 28px) var(--gutter) clamp(24px, 4vh, 48px);
+  display: flex;
+  flex-direction: column;
+}
+.boat__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+}
+.boat__title { font-size: clamp(40px, 4.6vw, 84px); }
+.boat__lede {
+  max-width: 27em;
+  font-size: clamp(15px, 1.15vw, 18px);
+  color: rgba(247, 245, 240, 0.82);
+  padding-bottom: 0.4em;
+}
+.boat__bar {
+  margin-top: clamp(24px, 4.5vh, 52px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(247, 245, 240, 0.16);
+}
+.boat__tabs { position: relative; display: flex; gap: clamp(20px, 3.4vw, 56px); }
+.boat__tabs button {
+  padding: 0 0 16px;
+  font-size: 11px;
+  color: rgba(247, 245, 240, 0.5);
+  transition: color 0.5s var(--e-out);
+}
+.boat__tabs button span { color: var(--turquesa); margin-right: 0.6em; }
+.boat__tabs button.is-on { color: var(--cal); }
+.boat__tabline {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 10px;
+  background: var(--turquesa);
+  transform-origin: 0 50%;
+  transition: transform 0.8s var(--e-out), width 0.8s var(--e-out);
+}
+.boat__side { display: flex; align-items: center; gap: 16px; padding-bottom: 10px; color: rgba(247, 245, 240, 0.45); }
+.boat__side svg { width: 120px; height: 33px; }
+.boat__side .lv { transition: fill 0.5s var(--e-out), stroke 0.5s var(--e-out); fill: rgba(47, 179, 184, 0); }
+.boat__side .lv.is-on { stroke: var(--turquesa); fill: rgba(47, 179, 184, 0.28); }
+.boat__floor { font-size: 10px; color: var(--cal); min-width: 13em; overflow: hidden; height: 1.2em; line-height: 1.2; }
+.boat__floor span { display: block; }
+
+.plan {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 0 10px;
+}
+.plan__move { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.plan__box {
+  position: relative;
+  aspect-ratio: 21 / 8;
+  width: min(100%, calc((100lvh - var(--nav-h) - 400px) * 21 / 8));
+  max-height: 100%;
+}
+.plan__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: lighten;
+  clip-path: inset(0 100% 0 0);
+}
+.plan__line {
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  left: 0;
+  width: 1px;
+  background: var(--turquesa);
+  box-shadow: 0 0 10px 1px rgba(47, 179, 184, 0.75), 0 0 32px 4px rgba(47, 179, 184, 0.3);
+  opacity: 0;
+  will-change: transform;
+}
+.plan__pins { position: absolute; inset: 0; pointer-events: none; }
+.pin { position: absolute; width: 0; height: 0; }
+.pin__dot {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--turquesa);
+  box-shadow: 0 0 0 4px rgba(47, 179, 184, 0.18);
+  transform: scale(0);
+}
+.pin__wire {
+  position: absolute;
+  left: -0.5px;
+  width: 1px;
+  background: var(--turquesa);
+  transform: scaleY(0);
+}
+.pin--up .pin__wire { bottom: 0; transform-origin: 50% 100%; }
+.pin--down .pin__wire { top: 0; transform-origin: 50% 0; }
+.pin__label {
+  position: absolute;
+  left: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 0.15em 0.1em;
+}
+.pin__label span { display: block; }
+.pin__label b { display: block; font-weight: 500; font-size: 15px; color: var(--cal); line-height: 1.25; }
+.pin__label em { display: block; font-style: normal; font-size: 12px; color: rgba(247, 245, 240, 0.6); line-height: 1.35; }
+.pin--right .pin__label { left: auto; right: 10px; text-align: right; }
+.plan__legend { display: none; }
+
+/* ficha técnica */
+.specs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: clamp(40px, 9vh, 110px) var(--gutter) clamp(100px, 18vh, 200px);
+}
+.spec {
+  position: relative;
+  padding: 26px 0 0 clamp(14px, 1.6vw, 28px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.3em;
+}
+.spec::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: rgba(247, 245, 240, 0.22);
+  transform: scaleX(var(--d, 0));
+  transform-origin: 0 50%;
+}
+.spec::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  background: rgba(247, 245, 240, 0.14);
+}
+.spec .label { flex-basis: 100%; color: rgba(247, 245, 240, 0.6); margin-bottom: 14px; font-size: 10px; }
+.spec b,
+.spec em {
+  font-family: var(--f-serif);
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(40px, 4.2vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.spec em { font-size: clamp(26px, 2.6vw, 44px); }
+
+@media (max-width: 1100px) {
+  .boat__head { flex-direction: column; align-items: flex-start; gap: 18px; }
+}
+@media (max-width: 759px) {
+  .boat__pin { padding-top: calc(var(--nav-h) + 12px); }
+  .boat__title { font-size: clamp(36px, 10vw, 52px); }
+  .boat__title .s { display: block; width: max-content; margin-bottom: -0.3em; }
+  .boat__lede { font-size: 15px; }
+  .boat__bar { margin-top: 22px; }
+  .boat__side { display: none; }
+  .boat__tabs { gap: 22px; }
+  .boat__tabs button { font-size: 10px; }
+  .plan { flex: none; display: block; margin-top: 20px; }
+  .plan__move { display: block; height: 34lvh; overflow: hidden; margin: 0 calc(var(--gutter) * -1); }
+  .plan__box { position: absolute; left: 0; top: 0; height: 34lvh; width: auto; max-height: none; will-change: transform; }
+  .plan__line { position: absolute; }
+  .pin__wire, .pin__label { display: none; }
+  .pin__dot {
+    width: 18px;
+    height: 18px;
+    left: -9px;
+    top: -9px;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--abismo);
+  }
+  .plan__legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 18px;
+    margin-top: 18px;
+    font-size: 13px;
+  }
+  .plan__legend li { display: flex; gap: 8px; align-items: baseline; color: rgba(247, 245, 240, 0.35); transition: color 0.5s var(--e-out); }
+  .plan__legend li i { font-style: normal; font-size: 10px; color: var(--turquesa); opacity: 0.5; }
+  .plan__legend li.is-on { color: var(--cal); }
+  .plan__legend li.is-on i { opacity: 1; }
+  .specs { grid-template-columns: repeat(2, 1fr); row-gap: 36px; }
+  .spec b { font-size: 46px; }
+}

@@ -5,37 +5,39 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
+// Carta ilustrativa: continente em cima e à esquerda (São Vicente, Santos), Guarujá à direita embaixo.
+// Distâncias estimadas, ida e volta a partir do pontão do clube: confirmar com a secretaria.
 export const ROUTES = [
   {
-    name: 'Ilha Grande',
-    miles: 42,
+    name: 'Porchat',
+    miles: 10,
     stops: [
-      ['07:00', 'Marina, Angra', 452, 300],
-      ['09:30', 'Lagoa Verde', 760, 668],
-      ['11:00', 'Lagoa Azul', 905, 590],
-      ['14:00', 'Saco do Céu', 1100, 470],
-      ['18:00', 'Pôr do sol na baía', 1300, 330],
+      ['07:00', 'Pontão do clube, Japuí', 395, 235],
+      ['08:30', 'Praia de Itaquitanduva', 335, 520],
+      ['10:30', 'Ilha Porchat', 585, 445],
+      ['13:00', 'Ilha Urubuqueçaba', 975, 350],
+      ['17:30', 'Pôr do sol na baía', 780, 290],
     ],
   },
   {
-    name: 'Lagoas',
-    miles: 36,
+    name: 'Ilha das Palmas',
+    miles: 16,
     stops: [
-      ['07:00', 'Marina, Angra', 452, 300],
-      ['09:00', 'Ilha da Cataguá', 700, 470],
-      ['11:00', 'Lagoa Azul', 905, 590],
-      ['13:30', 'Lagoa Verde', 760, 668],
-      ['17:30', 'Praia do Abraãozinho', 1120, 400],
+      ['07:00', 'Pontão do clube, Japuí', 395, 235],
+      ['09:30', 'Ilha das Palmas', 1265, 305],
+      ['12:30', 'Praia do Góes', 875, 545],
+      ['17:30', 'Pôr do sol no Porchat', 590, 440],
     ],
   },
   {
-    name: 'Gipóia',
-    miles: 24,
+    name: 'Moela',
+    miles: 26,
     stops: [
-      ['07:00', 'Marina, Angra', 452, 300],
-      ['09:30', 'Praia do Dentista, Gipóia', 585, 520],
-      ['13:00', 'Ilhas Botinas', 470, 490],
-      ['17:30', 'Pôr do sol na Gipóia', 690, 420],
+      ['07:00', 'Pontão do clube, Japuí', 395, 235],
+      ['10:00', 'Ilha da Moela', 1380, 278],
+      ['13:00', 'Costa do Guarujá', 1420, 470],
+      ['15:30', 'Ilha das Palmas', 1265, 305],
+      ['18:00', 'Pôr do sol na baía', 780, 290],
     ],
   },
 ];

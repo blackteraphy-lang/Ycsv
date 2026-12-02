@@ -10,14 +10,14 @@ export const PIN = 1.6;
 const SWEEP = [0.08, 0.9];
 const DAY = [7, 22];
 export const ITEMS = [
-  [7, 'café na proa'],
-  [9, 'travessia'],
-  [11, 'mergulho'],
-  [13, 'almoço do chef'],
-  [16, 'caiaque e stand-up'],
+  [7, 'abastecimento no píer'],
+  [9, 'saída pela baía'],
+  [11, 'mergulho na ilha'],
+  [13, 'almoço no restaurante'],
+  [15, 'piscina e quadras'],
   [18, 'pôr do sol'],
-  [20, 'jantar'],
-  [22, 'desembarque'],
+  [20, 'churrasqueira'],
+  [22, 'barco na garagem'],
 ];
 const NS = 'http://www.w3.org/2000/svg';
 const R = 150;

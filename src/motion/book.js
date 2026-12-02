@@ -3,8 +3,10 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-// dias já fretados no mês do calendário
-export const TAKEN = [8, 9, 20, 27, 30];
+// dias sem visita no mês do calendário (a secretaria informa; vazio = todos livres)
+export const TAKEN = [];
+// WhatsApp da secretaria (ycsv.com.br/contato)
+export const WHATSAPP = '5513974066058';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 export function book({ section, reduced }) {
@@ -36,7 +38,7 @@ export function book({ section, reduced }) {
     const past = new Date(y, m, d) < today;
     const taken = TAKEN.includes(d);
     if (past) b.disabled = true;
-    if (taken) { b.disabled = true; b.classList.add('is-taken'); b.setAttribute('aria-label', `${d}, já fretado`); }
+    if (taken) { b.disabled = true; b.classList.add('is-taken'); b.setAttribute('aria-label', `${d}, sem visitas`); }
     b.addEventListener('click', () => pick(d, b));
     li.appendChild(b);
     daysEl.appendChild(li);
@@ -68,8 +70,11 @@ export function book({ section, reduced }) {
       return;
     }
     msg.classList.remove('is-err');
-    msg.textContent = `Pronto, ${nome.split(' ')[0]}: ${dateIn.value}, ${out.value} ${+out.value === 1 ? 'pessoa' : 'pessoas'}, roteiro ${form.roteiro.value}. Respondemos pelo WhatsApp em até uma hora.`;
+    const pessoas = `${out.value} ${+out.value === 1 ? 'pessoa' : 'pessoas'}`;
+    msg.textContent = `Pronto, ${nome.split(' ')[0]}: visita em ${dateIn.value}, ${pessoas}. Abrimos o WhatsApp da secretaria com o pedido.`;
     gsap.fromTo(msg, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'proa.out' });
+    const texto = `Olá! Quero agendar uma visita ao Yacht Club São Vicente.\nData: ${dateIn.value}\nPessoas: ${out.value}\nInteresse: ${form.interesse.value}\nNome: ${nome}\nWhatsApp: ${form.whatsapp.value.trim()}`;
+    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   });
 
   if (reduced) {

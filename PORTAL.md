@@ -22,6 +22,22 @@ Pesquisa feita em 16/12/2026, em fontes públicas:
 1. **Agora: importação autorizada.** A secretaria exporta do Condomob (relatório de inadimplência, extrato ou posição financeira por unidade, em planilha) e envia no painel do portal. O portal valida, mostra a prévia, grava como uma *carga* datada e exibe aos sócios "Dados do Condomob atualizados em DD/MM às HH:MM". Boletos em PDF podem ir junto (um PDF por boleto, ligado pela matrícula/unidade) ou o portal mostra o link para a 2ª via no app do Condomob.
 2. **Depois, se o Condomob liberar:** um conector de API substitui a importação, com sincronização periódica (ex.: a cada hora), sem mudar as telas.
 
+### Arquivos do banco (CNAB): remessa × retorno
+- **Remessa** é o arquivo que *registra boletos* no banco. Gerar remessa pelo portal seria emitir boletos fora do Condomob: cobrança em dobro para o sócio, duas fontes de verdade e um convênio de cobrança à parte com o banco. **Não usar.**
+- **Retorno** é o arquivo que o banco devolve com os boletos *pagos, baixados ou vencidos*. Ler uma cópia do retorno é só leitura e não interfere no Condomob. **Pode ser a fonte automática da situação de pagamento**: a secretaria (ou o banco, se oferecer envio automático) passa o arquivo de retorno ao portal, que marca "pago em DD/MM" no boleto correspondente pelo nosso número.
+- Ainda vale a regra: valor, vencimento e PDF do boleto vêm do Condomob (planilha/PDF); o retorno só confirma o pagamento.
+
+Resumo do fluxo sem integração nativa:
+
+| dado | origem | como chega ao portal |
+|---|---|---|
+| boletos em aberto (valor, vencimento, PDF) | Condomob | planilha + PDFs enviados pela secretaria (ou link da 2ª via do Condomob) |
+| pagamentos realizados | banco (arquivo de retorno CNAB 240/400) | upload do retorno pela secretaria; leitura automática |
+| situação de inadimplência | calculada dos dois acima, ou o relatório de inadimplência do Condomob | automática após cada carga |
+| cadastro, comunicados, documentos, protocolos | portal | preenchimento manual pela secretaria e pelos sócios |
+
+Para o retorno preciso saber **qual banco** emite os boletos do clube e o layout (CNAB 240 ou 400); um arquivo de exemplo resolve.
+
 O portal **nunca** cria boleto, nunca dá baixa em pagamento e nunca altera valor. Os dados financeiros são só leitura e sempre carimbados com a data da última carga.
 
 **Ação do clube:** pedir ao suporte do Condomob (suporte.condomob.net) se há API ou exportação programada para o financeiro e quais relatórios saem em planilha. Com um arquivo de exemplo (pode ser com dados fictícios) eu fecho o importador no formato exato.
@@ -83,6 +99,6 @@ Os formulários públicos atuais (Autentique) continuam valendo; dentro do porta
 ## 7. O que preciso do clube
 1. **Ok para criar o projeto Supabase** (região São Paulo) na sua organização do Supabase.
 2. **Lista de sócios** para a carga inicial (matrícula, nome, CPF, categoria, situação, e-mail, celular), em planilha. Pode ser exportada do Condomob.
-3. **Resposta do Condomob** sobre API/exportação e um arquivo de exemplo do relatório financeiro.
+3. **Resposta do Condomob** sobre API/exportação e um arquivo de exemplo do relatório financeiro; o banco dos boletos e um arquivo de retorno CNAB de exemplo.
 4. Regulamentos e documentos institucionais em PDF; categorias de solicitação que a secretaria usa.
 5. Nome e e-mail do encarregado de dados (LGPD) e quem terá acesso de secretaria.

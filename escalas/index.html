@@ -63,8 +63,8 @@
   .grade thead th.fds { background: #e4ddcd; }
   .grade thead .titulo { font-size: 13px; }
   .grade .nome, .grade .cargo { text-align: left; padding: 4px 8px; position: sticky; background: #fff; z-index: 1; }
-  .grade .nome { left: 0; min-width: 130px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-  .grade .cargo { left: 130px; min-width: 100px; color: var(--tinta-2); box-shadow: 1px 0 #e6e1d7; }
+  .grade .nome { left: 0; min-width: 150px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .grade .cargo { left: 150px; min-width: 150px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; color: var(--tinta-2); box-shadow: 1px 0 #e6e1d7; line-height: 1.15; font-size: 11px; }
   .grade thead .nome, .grade thead .cargo { background: #f1ede4; z-index: 2; }
   .grade tr.grupo td { border-top: 2px solid #cfc8b8; }
   .grade td.c { height: 26px; min-width: 33px; cursor: pointer; font-weight: 600; user-select: none; position: relative; }
@@ -148,9 +148,17 @@
   <!-- EQUIPE -->
   <section id="tab-equipe" hidden>
     <h2>Equipe</h2>
-    <p class="hint">Cada cargo é escalado como um grupo: as folgas de quem tem o mesmo cargo são espalhadas para manter a cobertura mínima (aba “Turnos e regras”). Marque em quais turnos a pessoa pode trabalhar: com um turno só, ela fica fixa nele; com mais de um, entra no rodízio.</p>
+    <p class="hint">Cada setor é escalado como um grupo: as folgas de quem é do mesmo setor são espalhadas para manter a cobertura mínima (aba “Turnos e regras”). Marque em quais turnos a pessoa pode trabalhar: com um turno só, ela fica fixa nele; com mais de um, entra no rodízio.</p>
     <table class="form" id="equipeTab"></table>
     <p><button class="btn" id="addFunc">+ Adicionar funcionário</button></p>
+
+    <h2>Importar da planilha</h2>
+    <p class="hint">Copie as linhas da planilha de funcionários (com o cabeçalho) e cole aqui. São lidas as colunas <b>Nome</b>, <b>Departamento</b> (ou Setor) e <b>Cargo</b>; CPF e as outras colunas são ignorados e não ficam salvos.</p>
+    <textarea id="colar" rows="6" style="width:100%;max-width:980px;font:12px ui-monospace,monospace;border:1px solid var(--linha);border-radius:6px;padding:8px" placeholder="id_funcionario	CPF	Nome	Departamento	Cargo"></textarea>
+    <div class="bar" style="margin-top:8px">
+      <button class="btn primary" id="importar">Importar e substituir a equipe</button>
+      <button class="btn" id="importarAdd">Importar e somar à equipe</button>
+    </div>
   </section>
 
   <!-- REGRAS -->
@@ -178,8 +186,8 @@
         <small>A troca só acontece depois de uma folga, para respeitar o descanso.</small></label>
     </div>
 
-    <h2>Cobertura mínima por cargo</h2>
-    <p class="hint">Quantas pessoas de cada cargo precisam estar em serviço em cada turno, todos os dias. O gerador segura as folgas para não ficar abaixo disso quando for possível.</p>
+    <h2>Cobertura mínima por setor</h2>
+    <p class="hint">Quantas pessoas de cada setor precisam estar em serviço em cada turno, todos os dias. O gerador segura as folgas para não ficar abaixo disso quando for possível.</p>
     <table class="form" id="cobTab"></table>
 
     <h2>Arquivo</h2>
@@ -265,10 +273,15 @@
   }
   function grupos() {
     const g = new Map();
-    for (const e of st.equipe) { const c = (e.cargo || 'Sem cargo').trim() || 'Sem cargo'; if (!g.has(c)) g.set(c, []); g.get(c).push(e); }
+    for (const e of st.equipe) { const c = setorDe(e); if (!g.has(c)) g.set(c, []); g.get(c).push(e); }
     return g;
   }
-  const cargoDe = (e) => (e.cargo || 'Sem cargo').trim() || 'Sem cargo';
+  const cargoDe = (e) => (e.cargo || '').trim();
+  // as folgas e a cobertura são calculadas por setor (departamento); sem setor, vale o cargo
+  const setorDe = (e) => (e.setor || e.cargo || 'Sem setor').trim() || 'Sem setor';
+  const PEQUENAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  const titulo = (s) => String(s).toLowerCase().replace(/\s+/g, ' ').trim().split(' ').map((w, i) => (i && PEQUENAS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  const nomeCurto = (nome) => { const p = String(nome).trim().split(/\s+/).filter((w) => !PEQUENAS.has(w.toLowerCase())); return p.length > 2 ? `${p[0]} ${p[p.length - 1]}` : p.join(' '); };
   // horas de descanso entre o turno a (dia d) e o turno b (dia d+1)
   function descanso(a, b, T) {
     const A = T[a], B = T[b]; if (!A || !B) return 99;
@@ -575,15 +588,19 @@
 
     let h = '<div class="gridwrap"><table class="grade"><thead><tr><th class="nome titulo" colspan="1">Funcionário</th><th class="cargo"></th>';
     for (let d = 0; d < n; d++) h += `<th class="${dow[d] === 0 || dow[d] === 6 ? 'fds' : ''}${dias.has(d) ? ' diaerro' : ''}">${DIAS[dow[d]]}</th>`;
-    h += `<th class="res" colspan="${st.turnos.length + 3}">No mês</th></tr><tr><th class="nome">Nome</th><th class="cargo">Cargo</th>`;
+    h += `<th class="res" colspan="${st.turnos.length + 3}">No mês</th></tr><tr><th class="nome">Nome</th><th class="cargo">Setor / cargo</th>`;
     for (let d = 0; d < n; d++) h += `<th class="${dow[d] === 0 || dow[d] === 6 ? 'fds' : ''}">${d + 1}</th>`;
     h += `<th class="res" title="Folgas">F</th>${st.turnos.map((t) => `<th class="res">${esc(t.rotulo)}</th>`).join('')}<th class="res" title="Horas no mês">Horas</th><th class="res" title="Domingos de folga">Dom.</th></tr></thead><tbody>`;
 
+    // nome curto na grade (primeiro e último); se dois ficarem iguais, entra o segundo nome
+    const curtos = new Map(st.equipe.map((e) => [e.id, nomeCurto(e.nome)]));
+    const vezes = {}; for (const v of curtos.values()) vezes[v] = (vezes[v] || 0) + 1;
+    for (const e of st.equipe) if (vezes[curtos.get(e.id)] > 1) { const p = e.nome.trim().split(/\s+/).filter((w) => !PEQUENAS.has(w.toLowerCase())); curtos.set(e.id, p.length > 2 ? `${p[0]} ${p[1]} ${p[p.length - 1]}` : e.nome); }
     let ultimo = null;
     for (const e of ordenada()) {
       const g = esc_.grade[e.id] || [];
-      const cg = cargoDe(e);
-      h += `<tr class="${ultimo !== null && ultimo !== cg ? 'grupo' : ''}"><td class="nome">${esc(e.nome)}</td><td class="cargo">${esc(cg)}</td>`;
+      const cg = setorDe(e);
+      h += `<tr class="${ultimo !== null && ultimo !== cg ? 'grupo' : ''}"><td class="nome" title="${esc(e.nome)}">${esc(curtos.get(e.id))}</td><td class="cargo" title="${esc(cargoDe(e))}"><b style="font-weight:500;color:var(--tinta)">${esc(cg)}</b><br><small>${esc(cargoDe(e))}</small></td>`;
       ultimo = cg;
       const cont = { F: 0 }; st.turnos.forEach((t) => (cont[t.id] = 0));
       let min_ = 0, dom = 0;
@@ -626,13 +643,15 @@
   function ordenada() { return [...grupos().values()].flat(); }
 
   function renderEquipe() {
-    let h = `<thead><tr><th>Nome</th><th>Cargo</th><th>Regime</th><th>Turnos possíveis</th><th>Folga fixa</th><th></th></tr></thead><tbody>`;
+    let h = `<thead><tr><th>Nome</th><th>Setor</th><th>Cargo</th><th>Regime</th><th>Turnos possíveis</th><th>Folga fixa</th><th></th></tr></thead><tbody>`;
     const cargos = [...new Set(st.equipe.map(cargoDe))];
+    const setores = [...new Set(st.equipe.map(setorDe))];
     st.equipe.forEach((e, i) => {
       const fixoOk = e.regime === '6x1' || e.regime === '5x2';
       h += `<tr data-i="${i}">
-        <td><input type="text" data-k="nome" value="${esc(e.nome)}" style="width:180px"></td>
-        <td><input type="text" data-k="cargo" value="${esc(e.cargo)}" list="cargosList" style="width:140px"></td>
+        <td><input type="text" data-k="nome" value="${esc(e.nome)}" style="width:250px"></td>
+        <td><input type="text" data-k="setor" value="${esc(e.setor || '')}" list="setoresList" style="width:130px"></td>
+        <td><input type="text" data-k="cargo" value="${esc(e.cargo)}" list="cargosList" style="width:190px"></td>
         <td><select data-k="regime">${Object.entries(REGIMES).map(([k, r]) => `<option value="${k}"${e.regime === k ? ' selected' : ''}>${r.nome}</option>`).join('')}</select></td>
         <td>${st.turnos.map((t) => `<label class="chk"><input type="checkbox" data-t="${t.id}"${(e.turnos || []).includes(t.id) ? ' checked' : ''}>${esc(t.rotulo)}</label>`).join('')}</td>
         <td><select data-k="folgaFixa"${fixoOk ? '' : ' disabled'}><option value="">rotativa</option>${DIAS_LONGOS.map((d, k) => `<option value="${k}"${String(e.folgaFixa) === String(k) ? ' selected' : ''}>${e.regime === '5x2' ? `${d} e ${DIAS_LONGOS[(k + 1) % 7]}` : d}</option>`).join('')}</select></td>
@@ -640,7 +659,7 @@
       </tr>`;
     });
     h += `</tbody>`;
-    $('#equipeTab').innerHTML = h + `<datalist id="cargosList">${cargos.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>`;
+    $('#equipeTab').innerHTML = h + `<datalist id="cargosList">${cargos.map((c) => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="setoresList">${setores.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>`;
   }
 
   function renderTurnos() {
@@ -666,7 +685,7 @@
 
   function renderCobertura() {
     const G = grupos();
-    let h = `<thead><tr><th>Cargo</th><th class="num">Pessoas</th>${st.turnos.map((t) => `<th class="num">${esc(t.rotulo)}</th>`).join('')}<th>Viabilidade</th></tr></thead><tbody>`;
+    let h = `<thead><tr><th>Setor</th><th class="num">Pessoas</th>${st.turnos.map((t) => `<th class="num">${esc(t.rotulo)}</th>`).join('')}<th>Viabilidade</th></tr></thead><tbody>`;
     for (const [cargo, lista] of G) {
       const cob = st.cobertura[cargo] || {};
       const pedido = st.turnos.reduce((s, t) => s + (+cob[t.id] || 0), 0);
@@ -727,9 +746,8 @@
       if (ev.target.dataset.k === 'regime') { if (e.regime !== '6x1' && e.regime !== '5x2') e.folgaFixa = ''; renderEquipe(); }
     }
     salvar();
-    if (ev.target.dataset.k === 'cargo') renderCobertura();
   });
-  $('#equipeTab').addEventListener('change', (ev) => { if (ev.target.dataset.k === 'cargo') { renderEquipe(); renderCobertura(); } });
+  $('#equipeTab').addEventListener('change', (ev) => { if (ev.target.dataset.k === 'cargo' || ev.target.dataset.k === 'setor') { renderEquipe(); renderCobertura(); } });
   $('#equipeTab').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const i = +b.closest('tr').dataset.i;
@@ -740,7 +758,7 @@
   });
   $('#addFunc').addEventListener('click', () => {
     const ult = st.equipe[st.equipe.length - 1];
-    st.equipe.push({ id: uid(), nome: `Funcionário ${st.equipe.length + 1}`, cargo: ult ? ult.cargo : 'Geral', regime: '6x1', turnos: st.turnos.map((t) => t.id), folgaFixa: '' });
+    st.equipe.push({ id: uid(), nome: `Funcionário ${st.equipe.length + 1}`, setor: ult ? ult.setor : '', cargo: ult ? ult.cargo : '', regime: '6x1', turnos: st.turnos.map((t) => t.id), folgaFixa: '' });
     salvar(); renderEquipe(); renderCobertura();
     const ins = document.querySelectorAll('#equipeTab input[data-k="nome"]'); ins[ins.length - 1].select();
   });
@@ -778,6 +796,32 @@
   });
   $('#cobTab').addEventListener('change', renderCobertura);
 
+  // ---------- importar da planilha ----------
+  function importar(substituir) {
+    const linhas = $('#colar').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!linhas.length) { alert('Cole as linhas da planilha primeiro.'); return; }
+    const sep = linhas[0].includes('\t') ? '\t' : (linhas[0].includes(';') ? ';' : ',');
+    const cab = linhas[0].split(sep).map((c) => c.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
+    const col = (...nomes) => cab.findIndex((c) => nomes.includes(c));
+    let iNome = col('nome', 'funcionario', 'colaborador'), iSetor = col('departamento', 'setor', 'area'), iCargo = col('cargo', 'funcao');
+    let corpo = linhas.slice(1);
+    if (iNome < 0) { alert('Não achei a coluna “Nome” no cabeçalho.'); return; }
+    const novos = [];
+    for (const l of corpo) {
+      const c = l.split(sep).map((x) => x.trim());
+      if (!c[iNome]) continue;
+      novos.push({ id: uid(), nome: titulo(c[iNome]), setor: iSetor >= 0 ? titulo(c[iSetor] || '') : '', cargo: iCargo >= 0 ? titulo(c[iCargo] || '') : '', regime: '6x1', turnos: st.turnos.map((t) => t.id), folgaFixa: '' });
+    }
+    if (!novos.length) { alert('Nenhum funcionário encontrado nas linhas coladas.'); return; }
+    if (substituir && !confirm(`Substituir a equipe atual por ${novos.length} funcionários?`)) return;
+    st.equipe = substituir ? novos : st.equipe.concat(novos);
+    $('#colar').value = '';
+    salvar(); render();
+    alert(`${novos.length} funcionários importados. Confira regime e turnos de cada um.`);
+  }
+  $('#importar').addEventListener('click', () => importar(true));
+  $('#importarAdd').addEventListener('click', () => importar(false));
+
   // ---------- arquivos ----------
   function baixar(nome, conteudo, tipo) {
     const a = document.createElement('a');
@@ -794,16 +838,16 @@
     const e = precisaEscala(); if (!e) return;
     const { M, Y, n, dow } = infoMes(st.mes); const T = turnoPor();
     const td = (txt, css = '') => `<td style="border:1px solid #bbb;text-align:center;${css}">${esc(txt)}</td>`;
-    let h = `<tr><td colspan="${n + 2}" style="font-size:14pt;font-weight:bold">Yacht Club São Vicente · Escala de ${MESES[M - 1]} de ${Y}</td></tr>`;
-    h += `<tr>${td('Funcionário', 'font-weight:bold;background:#e4ddcd')}${td('', 'background:#e4ddcd')}${dow.map((w) => td(DIAS[w], 'font-weight:bold;background:#e4ddcd')).join('')}</tr>`;
-    h += `<tr>${td('Nome', 'font-weight:bold;background:#f1ede4;text-align:left')}${td('Cargo', 'font-weight:bold;background:#f1ede4;text-align:left')}${Array.from({ length: n }, (_, d) => td(d + 1, 'font-weight:bold;background:#f1ede4')).join('')}</tr>`;
+    let h = `<tr><td colspan="${n + 3}" style="font-size:14pt;font-weight:bold">Yacht Club São Vicente · Escala de ${MESES[M - 1]} de ${Y}</td></tr>`;
+    h += `<tr>${td('Funcionário', 'font-weight:bold;background:#e4ddcd')}${td('', 'background:#e4ddcd')}${td('', 'background:#e4ddcd')}${dow.map((w) => td(DIAS[w], 'font-weight:bold;background:#e4ddcd')).join('')}</tr>`;
+    h += `<tr>${td('Nome', 'font-weight:bold;background:#f1ede4;text-align:left')}${td('Setor', 'font-weight:bold;background:#f1ede4;text-align:left')}${td('Cargo', 'font-weight:bold;background:#f1ede4;text-align:left')}${Array.from({ length: n }, (_, d) => td(d + 1, 'font-weight:bold;background:#f1ede4')).join('')}</tr>`;
     for (const f of ordenada()) {
       const g = e.grade[f.id] || [];
-      h += `<tr>${td(f.nome, 'text-align:left')}${td(cargoDe(f), 'text-align:left')}`;
+      h += `<tr>${td(f.nome, 'text-align:left')}${td(setorDe(f), 'text-align:left')}${td(cargoDe(f), 'text-align:left')}`;
       for (let d = 0; d < n; d++) { const c = g[d]; if (c == null) { h += td(''); continue; } const bg = cor(c, T); h += td(rotulo(c, T), `background:${bg};color:${contraste(bg)};font-weight:bold`); }
       h += '</tr>';
     }
-    h += `<tr></tr><tr><td colspan="${n + 2}">Legenda: ${esc(st.folga.rotulo)}${st.turnos.map((t) => ` · ${esc(t.rotulo)} ${esc(t.ini)}–${esc(t.fim)}`).join('')}</td></tr>`;
+    h += `<tr></tr><tr><td colspan="${n + 3}">Legenda: ${esc(st.folga.rotulo)}${st.turnos.map((t) => ` · ${esc(t.rotulo)} ${esc(t.ini)}–${esc(t.fim)}`).join('')}</td></tr>`;
     const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Escala ${MESES[M - 1]}</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table style="border-collapse:collapse;font-family:Calibri,Arial;font-size:10pt">${h}</table></body></html>`;
     baixar(`escala-ycsv-${st.mes}.xls`, '﻿' + doc, 'application/vnd.ms-excel');
   });
@@ -811,8 +855,8 @@
     const e = precisaEscala(); if (!e) return;
     const { n, dow } = infoMes(st.mes); const T = turnoPor();
     const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
-    const linhas = [['Nome', 'Cargo', ...Array.from({ length: n }, (_, d) => `${d + 1} ${DIAS[dow[d]]}`)].map(q).join(';')];
-    for (const f of ordenada()) linhas.push([f.nome, cargoDe(f), ...Array.from({ length: n }, (_, d) => { const c = (e.grade[f.id] || [])[d]; return c == null ? '' : rotulo(c, T); })].map(q).join(';'));
+    const linhas = [['Nome', 'Setor', 'Cargo', ...Array.from({ length: n }, (_, d) => `${d + 1} ${DIAS[dow[d]]}`)].map(q).join(';')];
+    for (const f of ordenada()) linhas.push([f.nome, setorDe(f), cargoDe(f), ...Array.from({ length: n }, (_, d) => { const c = (e.grade[f.id] || [])[d]; return c == null ? '' : rotulo(c, T); })].map(q).join(';'));
     baixar(`escala-ycsv-${st.mes}.csv`, '﻿' + linhas.join('\r\n'), 'text/csv;charset=utf-8');
   });
   $('#imprimir').addEventListener('click', () => { if (precisaEscala()) window.print(); });

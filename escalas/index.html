@@ -91,6 +91,8 @@
   .form td.num, .form th.num { text-align: center; }
   .chk { display: inline-flex; gap: 4px; align-items: center; margin-right: 8px; }
   .acoes { display: flex; gap: 4px; }
+  .form td.folgas { min-width: 360px; }
+  .form td.folgas .chk { margin-right: 6px; }
   .cobnote { font-size: 12px; color: var(--tinta-2); }
   .cobnote.ruim { color: var(--alerta); }
   .regras { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; max-width: 980px; }
@@ -176,6 +178,13 @@
       <label><b>Domingo de folga</b>
         <span>pelo menos 1 a cada <input type="number" id="rDomingo" min="1" max="7" step="1"> semanas</span>
         <small>Vale para 6×1 e 5×2. No comércio a lei pede 1 a cada 3 semanas; nas demais atividades, em geral 1 a cada 7. Confirme com o contador e a convenção coletiva. No 6×1, quanto menor o número, mais folgas extras a escala precisa dar.</small></label>
+      <label><b>Dia de folga geral do clube</b>
+        <select id="rGeral">
+          <option value="">nenhum</option>
+          <option value="1">segunda-feira</option><option value="2">terça-feira</option><option value="3">quarta-feira</option>
+          <option value="4">quinta-feira</option><option value="5">sexta-feira</option><option value="6">sábado</option><option value="0">domingo</option>
+        </select>
+        <small>Neste dia a cobertura mínima não é cobrada (o clube pode ficar sem gente no setor).</small></label>
       <label><b>Rodízio de turno</b>
         <select id="rRodizio">
           <option value="1">Troca de turno a cada folga</option>
@@ -213,6 +222,7 @@
     '5x2': { nome: '5×2 (2 folgas por semana)', fpw: 2, max: 6 },
     '12x36': { nome: '12×36 (dia sim, dia não)', max: 1 },
     'segsex': { nome: 'Seg. a sex. (folga sáb. e dom.)', max: 5 },
+    'fixa': { nome: 'Folgas fixas (dias escolhidos)', max: 6 },
   };
 
   // ---------- estado ----------
@@ -289,6 +299,16 @@
     return (1440 + min(B.ini) - (min(A.ini) + dur(A))) / 60;
   }
   const fmtH = (m) => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+  // dia da semana em que a cobertura não é cobrada
+  const semCobertura = (wd) => st.regras.folgaGeral !== '' && st.regras.folgaGeral != null && +st.regras.folgaGeral === wd;
+  // regime de folgas fixas: qual folga da semana vira dia de trabalho na semana do domingo de folga
+  const trocaDe = (e) => {
+    const dias = (e.folgasDias || []).map(Number);
+    if (e.trocaDia !== '' && e.trocaDia != null && dias.includes(+e.trocaDia)) return +e.trocaDia;
+    const g = st.regras.folgaGeral === '' || st.regras.folgaGeral == null ? -1 : +st.regras.folgaGeral;
+    const a = dias.find((x) => x !== 0 && x !== g);
+    return a != null ? a : dias.find((x) => x !== 0);
+  };
   const rotulo = (c, T) => (c === 'F' ? st.folga.rotulo : (T[c] ? T[c].rotulo : '?'));
   const cor = (c, T) => (c === 'F' ? st.folga.cor : (T[c] ? T[c].cor : '#cccccc'));
 
@@ -359,6 +379,7 @@
         for (const e of lista) {
           if (ehFlex(e)) continue;
           if (e.regime === '12x36') fixos += (d + I[e.id].fase) % 2 === 0 ? 1 : 0;
+          else if (e.regime === 'fixa') continue;
           else if (e.regime !== 'segsex') { const f = +e.folgaFixa; fixos += (f === 0 || (e.regime === '5x2' && f === 6)) ? 0 : 1; }
         }
         const vagas = Math.max(0, flex.length - Math.max(0, minTot - fixos));
@@ -367,6 +388,42 @@
         ordem.forEach(([e], k) => { if (k < quer) { domPlan.add(`${e.id}:${d}`); ds[e.id] = 0; } else ds[e.id]++; });
       }
     }
+
+    // folgas fixas: domingos de folga do mês distribuídos em revezamento dentro do setor
+    // (a ordem gira a cada mês, para o domingo com folga dupla não cair sempre nas mesmas pessoas)
+    const domFixa = new Set();
+    {
+      const { Y, M } = infoMes(st.mes);
+      const doms = [...Array(n).keys()].filter((d) => dow[d] === 0);
+      for (const lista of G.values()) {
+        const pessoas = lista.filter((e) => e.regime === 'fixa' && !(e.folgasDias || []).map(Number).includes(0) && (+e.domMes || 0) > 0);
+        if (!pessoas.length || !doms.length) continue;
+        const rot = (Y * 12 + M) % pessoas.length;
+        // quem tem mais domingos entra primeiro, para os domingos da mesma pessoa ficarem espaçados
+        const ordem = pessoas.slice(rot).concat(pessoas.slice(0, rot)).sort((a, b) => (+b.domMes || 0) - (+a.domMes || 0));
+        const resta = new Map(ordem.map((e) => [e, Math.min(+e.domMes, doms.length)]));
+        const fila = [];
+        for (let mais = true; mais;) { mais = false; for (const e of ordem) if (resta.get(e) > 0) { fila.push(e); resta.set(e, resta.get(e) - 1); mais = true; } }
+        const m = doms.length, base = Math.floor(fila.length / m), extra = fila.length % m;
+        const desloc = (Y * 12 + M) % m;
+        const cap = doms.map((_, k) => base + ((k + desloc) % m < extra ? 1 : 0));
+        doms.forEach((d, k) => {
+          const ja = new Set();
+          for (let c = 0; c < cap[k]; c++) {
+            const j = fila.findIndex((e) => !ja.has(e)); if (j < 0) break;
+            const e = fila.splice(j, 1)[0]; ja.add(e); domFixa.add(`${e.id}:${d}`);
+          }
+        });
+      }
+    }
+    const folgaFixaHoje = (e, d) => {
+      const dias = (e.folgasDias || []).map(Number), wd = dow[d];
+      if (wd === 0) return dias.includes(0) || domFixa.has(`${e.id}:${d}`);
+      if (!dias.includes(wd)) return false;
+      const domingo = d + (7 - wd);                      // domingo que fecha a semana (segunda a domingo)
+      if (wd === trocaDe(e) && domingo < n && domFixa.has(`${e.id}:${domingo}`)) return false;
+      return true;
+    };
 
     // semanas de segunda a domingo: cada pessoa tem a cota de folgas do regime em cada semana
     // (a folga de domingo conta na cota: quem folga no domingo tem uma folga a menos no meio da semana)
@@ -452,12 +509,13 @@
       const wd = dow[d], dom = wd === 0;
       for (const [cargo, lista] of G) {
         const cob = st.cobertura[cargo] || {};
-        const minTot = Object.entries(cob).reduce((s, [id, v]) => s + (T[id] ? (+v || 0) : 0), 0);
+        const minTot = semCobertura(wd) ? 0 : Object.entries(cob).reduce((s, [id, v]) => s + (T[id] ? (+v || 0) : 0), 0);
         let fixosTrabalham = 0;
         const flex = [];
         for (const e of lista) {
           let off = null;
           if (e.regime === '12x36') off = (d + I[e.id].fase) % 2 === 1;
+          else if (e.regime === 'fixa') off = folgaFixaHoje(e, d);
           else if (e.regime === 'segsex') off = wd === 0 || wd === 6;
           else if (e.folgaFixa !== '' && e.folgaFixa != null) {
             const f = +e.folgaFixa;
@@ -542,6 +600,7 @@
     for (const [cargo, lista] of grupos()) {
       const cob = st.cobertura[cargo] || {};
       for (let d = 0; d < n; d++) {
+        if (semCobertura(dow[d])) continue;
         for (const t of st.turnos) {
           const m = +cob[t.id] || 0; if (!m) continue;
           const c = lista.filter((e) => (esc.grade[e.id] || [])[d] === t.id).length;
@@ -552,6 +611,19 @@
     for (const e of st.equipe) {
       const g = esc.grade[e.id]; if (!g) continue;
       const reg = REGIMES[e.regime] || REGIMES['6x1'];
+      if (e.regime === 'fixa') {
+        const dias = (e.folgasDias || []).map(Number);
+        for (let a = 0; a + 6 < n; a++) {
+          if (dow[a] !== 1) continue;
+          let c = 0; for (let x = a; x <= a + 6; x++) if (g[x] === 'F') c++;
+          if (c !== dias.length) problemas.push('semana', `${e.nome}: semana de ${String(a + 1).padStart(2, '0')} a ${String(a + 7).padStart(2, '0')} com ${c} folga${c === 1 ? '' : 's'} (o combinado são ${dias.length}).`);
+        }
+        if (!dias.includes(0) && (+e.domMes || 0) > 0) {
+          const doms = [...Array(n).keys()].filter((d) => dow[d] === 0);
+          const c = doms.filter((d) => g[d] === 'F').length, quer = Math.min(+e.domMes, doms.length);
+          if (c !== quer) problemas.push('domingo', `${e.nome}: ${c} domingo${c === 1 ? '' : 's'} de folga no mês (o combinado são ${quer}).`);
+        }
+      }
       // folgas por semana (segunda a domingo, só semanas inteiras dentro do mês)
       if (reg.fpw) for (let a = 0; a + 6 < n; a++) {
         if (dow[a] !== 1) continue;
@@ -649,7 +721,7 @@
         const c = st.equipe.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length;
         let falta = false;
         for (const [cargo, lista] of grupos()) {
-          const m = +((st.cobertura[cargo] || {})[t.id]) || 0;
+          const m = semCobertura(dow[d]) ? 0 : +((st.cobertura[cargo] || {})[t.id]) || 0;
           if (m && lista.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length < m) falta = true;
         }
         h += `<td class="${falta ? 'falta' : ''}">${c}</td>`;
@@ -670,18 +742,24 @@
   function ordenada() { return [...grupos().values()].flat(); }
 
   function renderEquipe() {
-    let h = `<thead><tr><th>Nome</th><th>Setor</th><th>Cargo</th><th>Regime</th><th>Turnos possíveis</th><th>Folga fixa</th><th></th></tr></thead><tbody>`;
+    let h = `<thead><tr><th>Nome</th><th>Setor</th><th>Cargo</th><th>Regime</th><th>Turnos possíveis</th><th>Folgas</th><th></th></tr></thead><tbody>`;
     const cargos = [...new Set(st.equipe.map(cargoDe))];
     const setores = [...new Set(st.equipe.map(setorDe))];
     st.equipe.forEach((e, i) => {
       const fixoOk = e.regime === '6x1' || e.regime === '5x2';
+      const fd = (e.folgasDias || []).map(Number);
+      const ordemDias = [1, 2, 3, 4, 5, 6, 0];
+      const celFolga = e.regime === 'fixa'
+        ? `<div>${ordemDias.map((k) => `<label class="chk"><input type="checkbox" data-fd="${k}"${fd.includes(k) ? ' checked' : ''}>${DIAS[k]}</label>`).join('')}</div>`
+          + (fd.includes(0) ? '' : `<div style="margin-top:4px"><input type="number" data-k="domMes" min="0" max="5" value="${+e.domMes || 0}" style="width:52px"> domingo(s) de folga no mês${fd.filter((x) => x !== 0).length ? `; nessa semana trabalha na <select data-k="trocaDia"><option value="">automático</option>${fd.filter((x) => x !== 0).map((k) => `<option value="${k}"${String(e.trocaDia) === String(k) ? ' selected' : ''}>${DIAS_LONGOS[k]}</option>`).join('')}</select>` : ''}</div>`)
+        : `<select data-k="folgaFixa"${fixoOk ? '' : ' disabled'}><option value="">rotativa</option>${DIAS_LONGOS.map((d, k) => `<option value="${k}"${String(e.folgaFixa) === String(k) ? ' selected' : ''}>${e.regime === '5x2' ? `${d} e ${DIAS_LONGOS[(k + 1) % 7]}` : d}</option>`).join('')}</select>`;
       h += `<tr data-i="${i}">
-        <td><input type="text" data-k="nome" value="${esc(e.nome)}" style="width:250px"></td>
-        <td><input type="text" data-k="setor" value="${esc(e.setor || '')}" list="setoresList" style="width:130px"></td>
-        <td><input type="text" data-k="cargo" value="${esc(e.cargo)}" list="cargosList" style="width:190px"></td>
+        <td><input type="text" data-k="nome" value="${esc(e.nome)}" style="width:220px"></td>
+        <td><input type="text" data-k="setor" value="${esc(e.setor || '')}" list="setoresList" style="width:110px"></td>
+        <td><input type="text" data-k="cargo" value="${esc(e.cargo)}" list="cargosList" style="width:170px"></td>
         <td><select data-k="regime">${Object.entries(REGIMES).map(([k, r]) => `<option value="${k}"${e.regime === k ? ' selected' : ''}>${r.nome}</option>`).join('')}</select></td>
         <td>${st.turnos.map((t) => `<label class="chk"><input type="checkbox" data-t="${t.id}"${(e.turnos || []).includes(t.id) ? ' checked' : ''}>${esc(t.rotulo)}</label>`).join('')}</td>
-        <td><select data-k="folgaFixa"${fixoOk ? '' : ' disabled'}><option value="">rotativa</option>${DIAS_LONGOS.map((d, k) => `<option value="${k}"${String(e.folgaFixa) === String(k) ? ' selected' : ''}>${e.regime === '5x2' ? `${d} e ${DIAS_LONGOS[(k + 1) % 7]}` : d}</option>`).join('')}</select></td>
+        <td class="folgas">${celFolga}</td>
         <td class="acoes"><button class="btn small" data-a="up" title="Subir">↑</button><button class="btn small" data-a="down" title="Descer">↓</button><button class="btn small danger" data-a="del" title="Remover">Remover</button></td>
       </tr>`;
     });
@@ -709,6 +787,7 @@
     $('#rDescanso').value = st.regras.descanso;
     $('#rDomingo').value = st.regras.domingo;
     $('#rRodizio').value = String(st.regras.rodizio);
+    $('#rGeral').value = st.regras.folgaGeral == null ? '' : String(st.regras.folgaGeral);
   }
 
   function renderCobertura() {
@@ -720,7 +799,7 @@
       let media = 0;
       for (const e of lista) {
         const r = e.regime;
-        media += r === '12x36' ? 0.5 : r === 'segsex' ? 5 / 7 : 1 - (REGIMES[r] || REGIMES['6x1']).fpw / 7;
+        media += r === '12x36' ? 0.5 : r === 'segsex' ? 5 / 7 : r === 'fixa' ? 1 - (e.folgasDias || []).length / 7 : 1 - (REGIMES[r] || REGIMES['6x1']).fpw / 7;
       }
       const ok = Math.floor(media) >= pedido;
       const nota = pedido === 0 ? 'sem mínimo definido'
@@ -766,6 +845,13 @@
   $('#equipeTab').addEventListener('input', (ev) => {
     const tr = ev.target.closest('tr[data-i]'); if (!tr) return;
     const e = st.equipe[+tr.dataset.i];
+    if (ev.target.dataset.fd != null) {
+      const k = +ev.target.dataset.fd;
+      const set = new Set((e.folgasDias || []).map(Number));
+      if (ev.target.checked) set.add(k); else set.delete(k);
+      e.folgasDias = [1, 2, 3, 4, 5, 6, 0].filter((x) => set.has(x));
+      salvar(); renderEquipe(); return;
+    }
     if (ev.target.dataset.t) {
       const t = ev.target.dataset.t;
       e.turnos = st.turnos.map((x) => x.id).filter((id) => (id === t ? ev.target.checked : (e.turnos || []).includes(id)));
@@ -815,6 +901,7 @@
   $('#rDescanso').addEventListener('input', (ev) => { st.regras.descanso = +ev.target.value || 0; salvar(); });
   $('#rDomingo').addEventListener('input', (ev) => { st.regras.domingo = Math.max(1, +ev.target.value || 1); salvar(); });
   $('#rRodizio').addEventListener('change', (ev) => { st.regras.rodizio = +ev.target.value; salvar(); });
+  $('#rGeral').addEventListener('change', (ev) => { st.regras.folgaGeral = ev.target.value; salvar(); });
   $('#cobTab').addEventListener('input', (ev) => {
     const tr = ev.target.closest('tr[data-c]'); if (!tr || !ev.target.dataset.t) return;
     const c = tr.dataset.c;

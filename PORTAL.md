@@ -1,0 +1,88 @@
+# Portal do Associado: proposta de arquitetura
+
+Plataforma de **autoatendimento** para os sócios do Yacht Club São Vicente. Não é sistema financeiro: o **Condomob continua sendo a fonte oficial** de mensalidades, boletos, pagamentos e inadimplência. O portal só mostra o que vem dele.
+
+## 1. Estrutura atual do projeto (preservada)
+- Site institucional estático (Vite, sem framework) em `index.html`, publicado na Vercel (`ycsv.vercel.app`).
+- Formulários públicos em `/formularios/` (atualização cadastral e embarcação), com a função `api/assinatura.js` que gera o PDF e envia ao Autentique.
+- Nada disso muda. O portal entra como páginas novas (`/portal/` e `/secretaria/`) no mesmo projeto e no mesmo visual (marinho, branco, dourado).
+
+## 2. Condomob: o que existe de verdade
+Pesquisa feita em 16/12/2026, em fontes públicas:
+
+| recurso | situação |
+|---|---|
+| API pública documentada (endpoints, tokens para terceiros) | **não encontrada**. Nenhum portal de desenvolvedor nem documentação de API |
+| Integrações que o Condomob oferece | só **de entrada**: importa boletos do Superlógica (com token do Superlógica) e recebe upload de PDFs de boleto de outros sistemas para a 2ª via |
+| Planilhas | edição de unidades/moradores "como Excel" e importação de consumo (água/energia) por .xls. Exportação de financeiro por planilha **não está documentada publicamente** |
+| App do condômino | o próprio Condomob já tem app e área web com 2ª via de boleto para o morador |
+
+**Conclusão:** não há como integrar automaticamente sem uma autorização ou um canal fornecido pelo próprio Condomob. Por isso o portal será feito com uma **camada de integração trocável**:
+
+1. **Agora: importação autorizada.** A secretaria exporta do Condomob (relatório de inadimplência, extrato ou posição financeira por unidade, em planilha) e envia no painel do portal. O portal valida, mostra a prévia, grava como uma *carga* datada e exibe aos sócios "Dados do Condomob atualizados em DD/MM às HH:MM". Boletos em PDF podem ir junto (um PDF por boleto, ligado pela matrícula/unidade) ou o portal mostra o link para a 2ª via no app do Condomob.
+2. **Depois, se o Condomob liberar:** um conector de API substitui a importação, com sincronização periódica (ex.: a cada hora), sem mudar as telas.
+
+O portal **nunca** cria boleto, nunca dá baixa em pagamento e nunca altera valor. Os dados financeiros são só leitura e sempre carimbados com a data da última carga.
+
+**Ação do clube:** pedir ao suporte do Condomob (suporte.condomob.net) se há API ou exportação programada para o financeiro e quais relatórios saem em planilha. Com um arquivo de exemplo (pode ser com dados fictícios) eu fecho o importador no formato exato.
+
+## 3. Arquitetura
+
+```
+ navegador (site + /portal + /secretaria)        Vercel
+ ───────────────────────────────────────        ───────────────────────────
+  páginas Vite (HTML/JS, sem framework)   ───►   funções /api/*  (login por CPF,
+        │                                        importação Condomob, PDFs)
+        │ supabase-js (sessão do usuário)               │ chave de serviço (só no servidor)
+        ▼                                               ▼
+ Supabase (região São Paulo, sa-east-1)
+  • Auth: senha, recuperação por e-mail, sessão com expiração
+  • Postgres com RLS (cada sócio só lê o que é dele)
+  • Storage privado (documentos, anexos, boletos) com links temporários
+```
+
+- **Por que Supabase:** login, banco, arquivos privados e regras de acesso por linha (RLS) prontos e auditáveis; dados hospedados no Brasil (bom para a LGPD); plano gratuito suficiente para começar. Já existe conector na sua conta.
+- **Login por CPF:** o Supabase autentica por e-mail; uma função no servidor recebe CPF + senha, localiza o e-mail do sócio e abre a sessão. O CPF nunca vira identificador público.
+- **Primeiro acesso:** a secretaria importa a lista de sócios; o sócio entra com CPF, recebe um código no e-mail cadastrado e cria a senha. Sem e-mail cadastrado, a secretaria resolve no painel.
+
+## 4. Módulos (entregues nesta ordem)
+
+| # | módulo | sócio | secretaria |
+|---|---|---|---|
+| 1 | **Base e acesso** | login CPF + senha, primeiro acesso, esqueci a senha, sair | usuários, papéis, convite |
+| 2 | **Painel** | nome, matrícula, categoria, situação cadastral, resumo financeiro do Condomob, atalhos, comunicados recentes | – |
+| 3 | **Atualização cadastral** | pede alteração de dados, telefone, e-mail, endereço, dependentes, documentos, comprovante | fila de aprovação; aprova/recusa campo a campo; histórico com responsável e data. **O dado oficial só muda quando aprovado** |
+| 4 | **Solicitações (protocolos)** | abre pedido com categoria, descrição e anexos; acompanha status e respostas | responde, muda status, atribui responsável |
+| 5 | **Documentos** | baixa regulamentos e institucionais; envia documentos; pede declarações | publica e organiza documentos; atende pedidos |
+| 6 | **Comunicados e eventos** | mural, avisos financeiros, eventos, calendário, alterações de funcionamento; aviso de novidade | publica, agenda, fixa, despublica |
+| 7 | **Financeiro (Condomob)** | mensalidades, boletos em aberto (PDF ou link 2ª via), pagamentos, histórico, situação | importa a planilha do Condomob, vê o histórico de cargas |
+| 8 | **Logs e LGPD** | baixa os próprios dados; vê os próprios acessos | log de atividades com filtro; quem viu/alterou o quê |
+
+Os formulários públicos atuais (Autentique) continuam valendo; dentro do portal, a atualização cadastral passa a ter aprovação pela secretaria e pode gerar o PDF para assinatura quando for preciso.
+
+## 5. Dados (tabelas principais)
+- `socios` (oficial): matrícula, nome, CPF, categoria, situação, contatos, endereço. Só a secretaria altera.
+- `dependentes` (oficial).
+- `alteracoes` (pedidos do sócio): antes/depois por campo, status, quem aprovou, quando.
+- `protocolos` e `protocolo_mensagens` (com anexos).
+- `documentos` (público para sócios ou privado do sócio), `pedidos_documento`.
+- `comunicados`, `eventos`.
+- `financeiro_cargas`, `financeiro_lancamentos` (só leitura; origem Condomob, data da carga).
+- `perfis` (papel: sócio, secretaria, administrador), `logs`.
+
+## 6. Segurança e LGPD
+- RLS em todas as tabelas: sócio só enxerga as próprias linhas; secretaria por papel; nada financeiro é gravável pelo sócio.
+- Arquivos em bucket privado, entregues por link assinado de poucos minutos; nunca URL pública.
+- Senhas com o Auth do Supabase (hash bcrypt), limite de tentativas, sessão expira; senha mínima com 8 caracteres.
+- Chave de serviço só nas funções do servidor (variável da Vercel), nunca no navegador.
+- Log de login, visualização de documento, alteração aprovada, resposta de protocolo e importação.
+- Validação no navegador e no banco (CPF, e-mail, CEP, tamanho de arquivo, tipo real do arquivo).
+- Separação: site e formulários são públicos; tudo em `/portal` e `/secretaria` exige sessão; páginas com `noindex`.
+- Aviso de privacidade e consentimento no primeiro acesso; o sócio pode baixar os próprios dados. O clube precisa indicar o encarregado (DPO) e o texto da política de privacidade.
+
+## 7. O que preciso do clube
+1. **Ok para criar o projeto Supabase** (região São Paulo) na sua organização do Supabase.
+2. **Lista de sócios** para a carga inicial (matrícula, nome, CPF, categoria, situação, e-mail, celular), em planilha. Pode ser exportada do Condomob.
+3. **Resposta do Condomob** sobre API/exportação e um arquivo de exemplo do relatório financeiro.
+4. Regulamentos e documentos institucionais em PDF; categorias de solicitação que a secretaria usa.
+5. Nome e e-mail do encarregado de dados (LGPD) e quem terá acesso de secretaria.

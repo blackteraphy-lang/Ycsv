@@ -59,7 +59,7 @@ O portal **nunca** cria boleto, nunca dá baixa em pagamento e nunca altera valo
 
 - **Por que Supabase:** login, banco, arquivos privados e regras de acesso por linha (RLS) prontos e auditáveis; dados hospedados no Brasil (bom para a LGPD); plano gratuito suficiente para começar. Já existe conector na sua conta.
 - **Login por CPF:** o Supabase autentica por e-mail; uma função no servidor recebe CPF + senha, localiza o e-mail do sócio e abre a sessão. O CPF nunca vira identificador público.
-- **Primeiro acesso:** a secretaria importa a lista de sócios; o sócio entra com CPF, recebe um código no e-mail cadastrado e cria a senha. Sem e-mail cadastrado, a secretaria resolve no painel.
+- **Primeiro acesso:** a secretaria importa a lista de sócios e gera um código de acesso no painel (8 letras e números, 48 h, uso único) e manda pelo WhatsApp. O sócio digita CPF + código + senha nova. O mesmo caminho serve para "esqueci a senha". Envio automático por e-mail fica para quando o clube tiver um provedor de e-mail (SMTP ou Resend).
 
 ## 4. Módulos (entregues nesta ordem)
 
@@ -102,3 +102,43 @@ Os formulários públicos atuais (Autentique) continuam valendo; dentro do porta
 3. **Resposta do Condomob** sobre API/exportação e um arquivo de exemplo do relatório financeiro; o banco dos boletos e um arquivo de retorno CNAB de exemplo.
 4. Regulamentos e documentos institucionais em PDF; categorias de solicitação que a secretaria usa.
 5. Nome e e-mail do encarregado de dados (LGPD) e quem terá acesso de secretaria.
+
+## 8. O que já está no ar (módulo 1 e painel)
+
+**Supabase:** projeto `ycsv-portal` (`ngdxzfllumowjcdgykiw`, São Paulo).
+- Tabelas: `socios`, `dependentes`, `perfis`, `equipe_convites`, `codigos_acesso`, `tentativas_login`, `comunicados`, `financeiro_cargas`, `financeiro_lancamentos`, `logs`; visão `financeiro_resumo`. RLS em todas.
+- Histórico automático: um gatilho (`audita`) grava em `logs` toda inclusão, alteração e exclusão em `socios`, `dependentes` e `comunicados`, com quem fez e os campos antes → depois.
+- Função `portal-auth` (código em `supabase/functions/portal-auth/index.ts`), ações:
+  - `entrar` (CPF + senha; 5 erros em 15 min bloqueiam o CPF; mesma mensagem para CPF inexistente ou senha errada);
+  - `definir-senha` (CPF + código + senha nova);
+  - `ativar-equipe` (e-mail convidado + código + senha);
+  - `gerar-codigo` (só equipe; códigos da equipe só o administrador).
+- O sócio entra no Auth com um e-mail interno `<id do sócio>@portal.ycsv.local`; o CPF não sai do banco.
+
+**Páginas:**
+- `/portal/`: entrar, primeiro acesso, painel com matrícula, categoria, situação, financeiro (só aparece depois da primeira carga do Condomob), atalhos, comunicados e "meus dados" (somente leitura).
+- `/secretaria/`:
+  - sócios: busca, cadastro, edição, importação de CSV do Excel e código de acesso com envio pelo WhatsApp;
+  - comunicados;
+  - equipe (convite e bloqueio, só administrador);
+  - registro de atividades.
+- Código em `src/portal/` (`sb.js` liga ao Supabase com a chave publicável; `importar.js` lê o CSV).
+
+**Planilha de sócios (CSV):**
+- Colunas obrigatórias: matricula, nome, cpf, categoria.
+- Colunas opcionais: situacao, email, celular, whatsapp, telefone, nascimento (dd/mm/aaaa), estado_civil, endereco, bairro, cidade, uf, cep.
+- Aceita `;` ou `,`, acentos do Excel e nomes parecidos de coluna.
+- A mesma matrícula atualiza o cadastro; ninguém é apagado.
+
+**Primeiro administrador:**
+- Abra `/secretaria/`, toque em "Primeiro acesso ou nova senha".
+- Use o e-mail convidado e o código de ativação passado na conversa (vale 7 dias).
+- Depois, convide o restante da equipe pela aba Equipe.
+
+**Próximos módulos:**
+1. atualização cadastral com aprovação;
+2. protocolos;
+3. documentos (Storage privado);
+4. eventos e calendário;
+5. carga do financeiro (planilha do Condomob + retorno CNAB);
+6. LGPD (baixar os próprios dados).

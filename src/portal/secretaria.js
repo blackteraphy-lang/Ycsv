@@ -1,0 +1,434 @@
+// Painel da secretaria: sócios (cadastro, importação, código de acesso), comunicados, equipe e registro.
+import '@fontsource-variable/figtree';
+import '@fontsource/instrument-serif';
+import '../styles/tokens.css';
+import '../styles/chrome.css';
+import './portal.css';
+import { cliente, acesso, esc, digitos, fmtCpf, fmtData, fmtDataHora, olhos, ocupado, SITUACAO } from './sb.js';
+import { lerCsv, normalizaSocio, CATEGORIAS, COLUNAS } from './importar.js';
+
+const sb = cliente('ycsv-equipe');
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sair = $('[data-sair]');
+const dlg = $('[data-dialogo]');
+const dlgC = $('[data-dialogo-c]');
+let eu = null;
+let socios = [];
+
+function tela(nome) {
+  $$('[data-tela]').forEach((t) => (t.hidden = t.dataset.tela !== nome));
+  sair.hidden = nome !== 'painel';
+}
+function erro(form, msg) {
+  const p = $('[data-erro]', form);
+  p.textContent = msg || '';
+  p.hidden = !msg;
+}
+function abrir(html) {
+  dlgC.innerHTML = html;
+  dlg.showModal();
+  $$('[data-fechar]', dlgC).forEach((b) => b.addEventListener('click', () => dlg.close()));
+  return dlgC;
+}
+dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
+const token = async () => (await sb.auth.getSession()).data.session?.access_token;
+
+async function abrirSessao(s) {
+  const { error } = await sb.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token });
+  if (error) throw new Error('Não foi possível abrir a sessão. Tente de novo.');
+}
+
+// ---------------------------------------------------------------- acesso
+olhos();
+const fEntrar = $('[data-form="entrar"]');
+const fAtivar = $('[data-form="ativar"]');
+$$('[data-ir]').forEach((b) => b.addEventListener('click', () => tela(b.dataset.ir)));
+fAtivar.codigo.addEventListener('input', () => {
+  const v = fAtivar.codigo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  fAtivar.codigo.value = v.length > 4 ? `${v.slice(0, 4)}-${v.slice(4)}` : v;
+});
+
+fEntrar.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  erro(fEntrar);
+  await ocupado($('[type=submit]', fEntrar), async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: fEntrar.email.value.trim().toLowerCase(), password: fEntrar.senha.value });
+    if (error) return erro(fEntrar, /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente de novo.');
+    fEntrar.reset();
+    await iniciar();
+  });
+});
+
+fAtivar.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  erro(fAtivar);
+  await ocupado($('[type=submit]', fAtivar), async () => {
+    try {
+      const s = await acesso('ativar-equipe', { email: fAtivar.email.value, nome: fAtivar.nome.value, codigo: fAtivar.codigo.value, senha: fAtivar.senha.value });
+      await abrirSessao(s);
+      fAtivar.reset();
+      await iniciar();
+    } catch (x) { erro(fAtivar, x.message); }
+  });
+});
+
+sair.addEventListener('click', async () => {
+  await sb.auth.signOut();
+  $('[data-quem]').textContent = '';
+  tela('entrar');
+});
+
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return tela('entrar');
+  const { data: p } = await sb.from('perfis').select('user_id, papel, nome, ativo').eq('user_id', session.user.id).maybeSingle();
+  if (!p?.ativo || (p.papel !== 'secretaria' && p.papel !== 'admin')) {
+    await sb.auth.signOut();
+    tela('entrar');
+    return erro(fEntrar, 'Este acesso não é da equipe do clube.');
+  }
+  eu = p;
+  $('[data-quem]').textContent = `${p.nome} · ${p.papel === 'admin' ? 'Administrador' : 'Secretaria'}`;
+  $('[data-so-admin]').hidden = p.papel !== 'admin';
+  tela('painel');
+  aba('socios');
+}
+
+// ---------------------------------------------------------------- abas
+$$('[data-aba]').forEach((b) => b.addEventListener('click', () => aba(b.dataset.aba)));
+function aba(nome) {
+  $$('[data-aba]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === nome)));
+  $$('[data-painel]').forEach((p) => (p.hidden = p.dataset.painel !== nome));
+  ({ socios: carregaSocios, comunicados: carregaComunicados, equipe: carregaEquipe, registro: carregaRegistro })[nome]();
+}
+
+// ---------------------------------------------------------------- sócios
+async function carregaSocios() {
+  const todos = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await sb.from('socios').select('*').order('nome').range(de, de + 999);
+    if (error) { $('[data-contagem]').textContent = 'Não foi possível carregar os sócios.'; return; }
+    todos.push(...data);
+    if (data.length < 1000) break;
+  }
+  socios = todos;
+  desenhaSocios();
+}
+
+const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const busca = $('[data-busca]');
+busca.addEventListener('input', () => desenhaSocios());
+
+function desenhaSocios() {
+  const q = semAcento(busca.value.trim());
+  const qd = digitos(q);
+  const lista = q ? socios.filter((s) => semAcento(s.nome).includes(q) || semAcento(s.matricula).includes(q) || (qd.length >= 3 && s.cpf.includes(qd))) : socios;
+  const ativos = socios.filter((s) => s.user_id).length;
+  $('[data-contagem]').textContent = socios.length
+    ? `${socios.length} sócios · ${ativos} com acesso ao portal${q ? ` · ${lista.length} encontrados` : ''}`
+    : 'Nenhum sócio cadastrado ainda. Importe a planilha do clube ou cadastre um a um.';
+  $('[data-lista]').innerHTML = lista.slice(0, 300).map((s) => `
+    <tr>
+      <td>${esc(s.matricula)}</td>
+      <td><strong>${esc(s.nome)}</strong></td>
+      <td class="pt-num">${fmtCpf(s.cpf)}</td>
+      <td>${esc(s.categoria)}</td>
+      <td><span class="pt-selo" data-s="${esc(s.situacao)}">${SITUACAO[s.situacao] || esc(s.situacao)}</span></td>
+      <td>${s.user_id ? 'Ativo' : '<span class="pt-mudo">Sem senha</span>'}</td>
+      <td class="pt-acoes-l">
+        <button class="pt-link pt-link--botao" data-codigo="${s.id}">Código</button>
+        <button class="pt-link pt-link--botao" data-editar="${s.id}">Editar</button>
+      </td>
+    </tr>`).join('') + (lista.length > 300 ? `<tr><td colspan="7" class="pt-mudo">Mostrando 300 de ${lista.length}. Refine a busca.</td></tr>` : '');
+}
+
+$('[data-lista]').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-codigo]');
+  const ed = e.target.closest('[data-editar]');
+  if (c) gerarCodigo(socios.find((s) => s.id === c.dataset.codigo), c);
+  if (ed) editar(socios.find((s) => s.id === ed.dataset.editar));
+});
+$('[data-novo]').addEventListener('click', () => editar(null));
+$('[data-importar]').addEventListener('click', importar);
+
+async function gerarCodigo(s, btn) {
+  if (s.user_id && !confirm(`${s.nome} já tem senha. Gerar um código para criar uma senha nova?`)) return;
+  await ocupado(btn, async () => {
+    try {
+      const r = await acesso('gerar-codigo', { socio_id: s.id }, await token());
+      const fone = digitos(s.whatsapp || s.celular);
+      const msg = `Olá, ${s.nome.split(' ')[0]}! Seu código de acesso ao Portal do Associado do Yacht Club São Vicente é ${r.codigo}. Ele vale até ${fmtDataHora(r.expira_em)} e só pode ser usado uma vez. Acesse ${location.origin}/portal/, toque em “Primeiro acesso ou esqueci a senha” e crie sua senha.`;
+      abrir(`
+        <h2 class="pt-h2">Código de acesso</h2>
+        <p class="pt-nota">${esc(s.nome)} · CPF ${fmtCpf(s.cpf)}</p>
+        <p class="pt-codigo">${esc(r.codigo)}</p>
+        <p class="pt-nota">Vale até ${fmtDataHora(r.expira_em)}, uma vez só. Códigos anteriores deste sócio foram cancelados. Passe o código só ao próprio sócio.</p>
+        <div class="pt-acoes">
+          ${fone.length >= 10 ? `<a class="btn btn--ouro" target="_blank" rel="noopener" href="https://wa.me/55${fone}?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a>` : '<span class="pt-mudo">Sem celular no cadastro.</span>'}
+          <button class="btn btn--linha" type="button" data-copiar>Copiar mensagem</button>
+          <button class="btn btn--linha" type="button" data-fechar>Fechar</button>
+        </div>`);
+      $('[data-copiar]', dlgC).addEventListener('click', (e) => navigator.clipboard.writeText(msg).then(() => (e.target.textContent = 'Copiada')));
+    } catch (x) { alert(x.message); }
+  });
+}
+
+const CAMPOS = [
+  ['matricula', 'Matrícula', 3, 'text', true], ['nome', 'Nome completo', 9, 'text', true],
+  ['cpf', 'CPF', 4, 'cpf', true], ['categoria', 'Categoria', 4, 'categoria', true], ['situacao', 'Situação', 4, 'situacao', true],
+  ['email', 'E-mail', 6, 'email'], ['celular', 'Celular', 3, 'tel'], ['whatsapp', 'WhatsApp', 3, 'tel'],
+  ['telefone', 'Telefone', 4, 'tel'], ['nascimento', 'Nascimento', 4, 'date'], ['estado_civil', 'Estado civil', 4, 'text'],
+  ['endereco', 'Endereço', 8, 'text'], ['bairro', 'Bairro', 4, 'text'],
+  ['cidade', 'Cidade', 5, 'text'], ['uf', 'UF', 3, 'text'], ['cep', 'CEP', 4, 'text'],
+];
+
+function editar(s) {
+  const v = (k) => esc(s?.[k] ?? '');
+  const campo = ([k, rot, w, tipo, obrig]) => {
+    let inp;
+    if (tipo === 'categoria') inp = `<select name="${k}">${CATEGORIAS.map((c) => `<option ${s?.categoria === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
+    else if (tipo === 'situacao') inp = `<select name="${k}">${Object.entries(SITUACAO).map(([a, b]) => `<option value="${a}" ${(s?.situacao || 'regular') === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
+    else inp = `<input name="${k}" type="${tipo === 'date' ? 'date' : tipo === 'email' ? 'email' : 'text'}" ${tipo === 'cpf' || tipo === 'tel' ? 'inputmode="numeric"' : ''} value="${k === 'cpf' ? fmtCpf(s?.cpf) : v(k)}" ${obrig ? 'required' : ''} ${k === 'uf' ? 'maxlength="2"' : ''} />`;
+    return `<label class="pt-campo" style="--w:${w}"><span>${rot}${obrig ? ' *' : ''}</span>${inp}</label>`;
+  };
+  const c = abrir(`
+    <form class="pt-form" data-form="socio" novalidate>
+      <h2 class="pt-h2">${s ? 'Editar sócio' : 'Novo sócio'}</h2>
+      <div class="pt-g12">${CAMPOS.map(campo).join('')}</div>
+      ${s ? `<p class="pt-nota">Acesso ao portal: ${s.user_id ? 'ativo' : 'sem senha'}. Cadastrado em ${fmtData(s.criado_em)}. Toda alteração fica no registro de atividades.</p>` : ''}
+      <p class="pt-erro" role="alert" data-erro hidden></p>
+      <div class="pt-acoes">
+        <button class="btn btn--marinho" type="submit">Salvar</button>
+        <button class="btn btn--linha" type="button" data-fechar>Cancelar</button>
+        ${s && eu.papel === 'admin' ? '<button class="pt-link pt-link--botao pt-perigo" type="button" data-excluir>Excluir cadastro</button>' : ''}
+      </div>
+    </form>`);
+  const f = $('form', c);
+  f.cpf.addEventListener('input', () => (f.cpf.value = fmtCpf(f.cpf.value)));
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const obj = {};
+    CAMPOS.forEach(([k]) => (obj[k] = f[k].value.trim()));
+    const { linha, erros } = normalizaSocio(obj);
+    if (erros.length) return erro(f, erros.join(' '));
+    erro(f);
+    await ocupado($('[type=submit]', f), async () => {
+      const q = s ? sb.from('socios').update(linha).eq('id', s.id) : sb.from('socios').insert(linha);
+      const { error } = await q;
+      if (error) return erro(f, /duplicate|unique/i.test(error.message) ? 'Já existe sócio com esta matrícula ou este CPF.' : 'Não foi possível salvar.');
+      dlg.close();
+      carregaSocios();
+    });
+  });
+  $('[data-excluir]', c)?.addEventListener('click', async () => {
+    if (!confirm(`Excluir o cadastro de ${s.nome}? Dependentes e dados financeiros dele no portal também saem. O Condomob não é alterado.`)) return;
+    const { error } = await sb.from('socios').delete().eq('id', s.id);
+    if (error) return erro(f, 'Não foi possível excluir.');
+    dlg.close();
+    carregaSocios();
+  });
+}
+
+function importar() {
+  const c = abrir(`
+    <h2 class="pt-h2">Importar planilha de sócios</h2>
+    <p class="pt-nota">No Excel, use <strong>Arquivo › Salvar como › CSV</strong>. A primeira linha deve ter os nomes das colunas. Obrigatórias: <strong>matricula, nome, cpf, categoria</strong>. Opcionais: ${COLUNAS.filter((k) => !['matricula', 'nome', 'cpf', 'categoria'].includes(k)).join(', ')}.</p>
+    <p class="pt-nota">Sócio com a mesma matrícula é atualizado; os outros são incluídos. Ninguém é apagado. A senha do portal não muda.</p>
+    <label class="pt-campo"><span>Arquivo CSV</span><input type="file" accept=".csv,text/csv" data-arquivo /></label>
+    <div data-previa></div>
+    <div class="pt-acoes"><button class="btn btn--marinho" type="button" data-enviar disabled>Importar</button><button class="btn btn--linha" type="button" data-fechar>Fechar</button></div>`);
+  let validas = [];
+  $('[data-arquivo]', c).addEventListener('change', async (e) => {
+    const arq = e.target.files[0];
+    if (!arq) return;
+    const buf = await arq.arrayBuffer();
+    let txt = new TextDecoder('utf-8').decode(buf);
+    if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf); // Excel em português
+    const { linhas, faltam } = lerCsv(txt);
+    if (faltam.length) {
+      $('[data-previa]', c).innerHTML = `<p class="pt-erro">Faltam as colunas: ${faltam.join(', ')}.</p>`;
+      return;
+    }
+    validas = [];
+    const ruins = [];
+    const vistos = new Set();
+    linhas.forEach((l, i) => {
+      const { linha, erros } = normalizaSocio(l);
+      if (!erros.length && vistos.has(linha.matricula)) erros.push('Matrícula repetida na planilha.');
+      if (erros.length) ruins.push(`Linha ${i + 2}: ${erros.join(' ')}`);
+      else { vistos.add(linha.matricula); validas.push(linha); }
+    });
+    $('[data-previa]', c).innerHTML = `
+      <p class="pt-nota"><strong>${validas.length}</strong> prontos para importar${ruins.length ? ` · <strong>${ruins.length}</strong> com problema (ficam de fora)` : ''}.</p>
+      ${ruins.length ? `<ul class="pt-problemas">${ruins.slice(0, 50).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}`;
+    $('[data-enviar]', c).disabled = !validas.length;
+  });
+  $('[data-enviar]', c).addEventListener('click', async (e) => {
+    await ocupado(e.target, async () => {
+      let ok = 0;
+      const falhas = [];
+      for (let i = 0; i < validas.length; i += 200) {
+        const parte = validas.slice(i, i + 200);
+        const { error } = await sb.from('socios').upsert(parte, { onConflict: 'matricula' });
+        if (!error) { ok += parte.length; continue; }
+        // um a um para achar o problema
+        for (const l of parte) {
+          const r = await sb.from('socios').upsert(l, { onConflict: 'matricula' });
+          if (r.error) falhas.push(`${l.matricula} ${l.nome}: ${/unique|duplicate/i.test(r.error.message) ? 'CPF já usado por outra matrícula.' : 'não gravou.'}`);
+          else ok++;
+        }
+      }
+      await sb.rpc('registrar', { p_acao: 'importacao_socios', p_detalhe: { gravados: ok, falhas: falhas.length } });
+      $('[data-previa]', c).innerHTML = `<p class="pt-nota"><strong>${ok}</strong> sócios gravados.</p>${falhas.length ? `<ul class="pt-problemas">${falhas.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}`;
+      e.target.disabled = true;
+      carregaSocios();
+    });
+  });
+}
+
+// ---------------------------------------------------------------- comunicados
+const fCom = $('[data-form="comunicado"]');
+fCom.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const titulo = fCom.titulo.value.trim();
+  const corpo = fCom.corpo.value.trim();
+  if (!titulo || !corpo) return erro(fCom, 'Preencha o título e o texto.');
+  erro(fCom);
+  await ocupado($('[type=submit]', fCom), async () => {
+    const pub = fCom.publicado.checked;
+    const { error } = await sb.from('comunicados').insert({
+      titulo, corpo, resumo: fCom.resumo.value.trim() || null, tipo: fCom.tipo.value,
+      fixado: fCom.fixado.checked, publicado: pub, publicado_em: pub ? new Date().toISOString() : null, autor: eu.user_id,
+    });
+    if (error) return erro(fCom, 'Não foi possível salvar.');
+    fCom.reset();
+    fCom.publicado.checked = true;
+    carregaComunicados();
+  });
+});
+
+async function carregaComunicados() {
+  const { data = [] } = await sb.from('comunicados').select('*').order('criado_em', { ascending: false }).limit(50);
+  const alvo = $('[data-comunicados]');
+  if (!data?.length) { alvo.innerHTML = '<p class="pt-vazio">Nenhum comunicado ainda.</p>'; return; }
+  alvo.innerHTML = `<ul class="pt-com pt-com--eq">${data.map((c) => `
+    <li>
+      <div>
+        <span class="pt-com__m">${c.publicado ? `Publicado em ${fmtData(c.publicado_em)}` : 'Rascunho'}${c.fixado ? ' · Fixado' : ''} · ${esc(c.tipo)}</span>
+        <strong>${esc(c.titulo)}</strong>
+        ${c.resumo ? `<span class="pt-com__r">${esc(c.resumo)}</span>` : ''}
+      </div>
+      <div class="pt-acoes-l">
+        <button class="pt-link pt-link--botao" data-pub="${c.id}" data-v="${c.publicado ? 0 : 1}">${c.publicado ? 'Despublicar' : 'Publicar'}</button>
+        <button class="pt-link pt-link--botao pt-perigo" data-del="${c.id}">Excluir</button>
+      </div>
+    </li>`).join('')}</ul>`;
+}
+$('[data-comunicados]').addEventListener('click', async (e) => {
+  const p = e.target.closest('[data-pub]');
+  const d = e.target.closest('[data-del]');
+  if (p) {
+    const pub = p.dataset.v === '1';
+    await sb.from('comunicados').update({ publicado: pub, ...(pub ? { publicado_em: new Date().toISOString() } : {}) }).eq('id', p.dataset.pub);
+    carregaComunicados();
+  }
+  if (d && confirm('Excluir este comunicado?')) {
+    await sb.from('comunicados').delete().eq('id', d.dataset.del);
+    carregaComunicados();
+  }
+});
+
+// ---------------------------------------------------------------- equipe (admin)
+const fConv = $('[data-form="convite"]');
+fConv.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = fConv.email.value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erro(fConv, 'E-mail inválido.');
+  erro(fConv);
+  await ocupado($('[type=submit]', fConv), async () => {
+    const { error } = await sb.from('equipe_convites').insert({ email, papel: fConv.papel.value });
+    if (error && !/duplicate|unique/i.test(error.message)) return erro(fConv, 'Não foi possível convidar.');
+    await codigoEquipe(email);
+    fConv.reset();
+    carregaEquipe();
+  });
+});
+
+async function codigoEquipe(email) {
+  try {
+    const r = await acesso('gerar-codigo', { email }, await token());
+    abrir(`
+      <h2 class="pt-h2">Código da equipe</h2>
+      <p class="pt-nota">${esc(email)}</p>
+      <p class="pt-codigo">${esc(r.codigo)}</p>
+      <p class="pt-nota">Vale até ${fmtDataHora(r.expira_em)}, uma vez só. A pessoa abre ${esc(location.origin)}/secretaria/, toca em “Primeiro acesso” e cria a senha.</p>
+      <div class="pt-acoes"><button class="btn btn--linha" type="button" data-fechar>Fechar</button></div>`);
+  } catch (x) { alert(x.message); }
+}
+
+async function carregaEquipe() {
+  if (eu.papel !== 'admin') return;
+  const [{ data: conv = [] }, { data: perf = [] }] = await Promise.all([
+    sb.from('equipe_convites').select('*').order('email'),
+    sb.from('perfis').select('user_id, nome, email, papel, ativo').neq('papel', 'socio').order('nome'),
+  ]);
+  const porEmail = Object.fromEntries((perf || []).map((p) => [p.email, p]));
+  $('[data-equipe]').innerHTML = `<div class="pt-tabela"><table>
+    <thead><tr><th>E-mail</th><th>Nome</th><th>Papel</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead>
+    <tbody>${(conv || []).map((c) => {
+      const p = porEmail[c.email];
+      return `<tr>
+        <td>${esc(c.email)}</td><td>${esc(p?.nome || '')}</td><td>${c.papel === 'admin' ? 'Administrador' : 'Secretaria'}</td>
+        <td>${p ? (p.ativo ? 'Ativo' : '<span class="pt-mudo">Bloqueado</span>') : '<span class="pt-mudo">Aguardando ativação</span>'}</td>
+        <td class="pt-acoes-l">
+          <button class="pt-link pt-link--botao" data-cod-eq="${esc(c.email)}">Novo código</button>
+          ${p && p.user_id !== eu.user_id ? `<button class="pt-link pt-link--botao ${p.ativo ? 'pt-perigo' : ''}" data-ativo="${p.user_id}" data-v="${p.ativo ? 0 : 1}">${p.ativo ? 'Bloquear' : 'Desbloquear'}</button>` : ''}
+        </td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+$('[data-equipe]').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-cod-eq]');
+  const a = e.target.closest('[data-ativo]');
+  if (c) codigoEquipe(c.dataset.codEq);
+  if (a) {
+    await sb.from('perfis').update({ ativo: a.dataset.v === '1' }).eq('user_id', a.dataset.ativo);
+    await sb.rpc('registrar', { p_acao: a.dataset.v === '1' ? 'equipe_desbloqueada' : 'equipe_bloqueada', p_detalhe: { user_id: a.dataset.ativo } });
+    carregaEquipe();
+  }
+});
+
+// ---------------------------------------------------------------- registro
+const ACOES = {
+  login: 'Entrou no portal', primeiro_acesso: 'Primeiro acesso', senha_redefinida: 'Trocou a senha',
+  codigo_gerado: 'Código de acesso gerado', codigo_equipe_gerado: 'Código da equipe gerado',
+  equipe_ativada: 'Equipe ativou acesso', equipe_senha_redefinida: 'Equipe trocou a senha',
+  equipe_bloqueada: 'Equipe bloqueada', equipe_desbloqueada: 'Equipe desbloqueada',
+  socios_insert: 'Sócio incluído', socios_update: 'Cadastro alterado', socios_delete: 'Sócio excluído',
+  dependentes_insert: 'Dependente incluído', dependentes_update: 'Dependente alterado', dependentes_delete: 'Dependente excluído',
+  comunicados_insert: 'Comunicado criado', comunicados_update: 'Comunicado alterado', comunicados_delete: 'Comunicado excluído',
+  importacao_socios: 'Planilha de sócios importada',
+};
+async function carregaRegistro() {
+  const { data: logs = [] } = await sb.from('logs').select('*').order('criado_em', { ascending: false }).limit(100);
+  const ids = [...new Set((logs || []).map((l) => l.user_id).filter(Boolean))];
+  const { data: perf = [] } = ids.length ? await sb.from('perfis').select('user_id, nome').in('user_id', ids) : { data: [] };
+  const nome = Object.fromEntries((perf || []).map((p) => [p.user_id, p.nome]));
+  const socio = Object.fromEntries(socios.map((s) => [s.id, s.nome]));
+  const campos = (d) => {
+    const c = d?.campos ? Object.keys(d.campos).filter((k) => !['id', 'user_id'].includes(k)) : [];
+    return c.length && c.length < 8 ? ` <span class="pt-mudo">(${c.join(', ')})</span>` : '';
+  };
+  $('[data-registro]').innerHTML = (logs || []).map((l) => `
+    <tr>
+      <td class="pt-num">${fmtDataHora(l.criado_em)}</td>
+      <td>${esc(ACOES[l.acao] || l.acao)}${l.acao.endsWith('_update') ? campos(l.detalhe) : ''}${l.detalhe?.titulo ? ` · ${esc(l.detalhe.titulo)}` : ''}</td>
+      <td>${esc(nome[l.user_id] || (l.user_id ? 'Sócio' : 'Sistema'))}</td>
+      <td>${esc(socio[l.socio_id] || l.detalhe?.nome || '')}</td>
+    </tr>`).join('') || '<tr><td colspan="4" class="pt-mudo">Nada registrado ainda.</td></tr>';
+}
+
+// ---------------------------------------------------------------- início
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') tela('entrar'); });
+iniciar().catch(() => tela('entrar'));
+

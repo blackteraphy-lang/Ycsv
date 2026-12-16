@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Secretaria · Portal do Associado · Yacht Club São Vicente</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="same-origin" />
+  <meta name="theme-color" content="#0c2340" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body class="pt pt--equipe">
+  <a class="sr" href="#conteudo">Pular para o conteúdo</a>
+  <header class="pt-hd">
+    <div class="wrap">
+      <a class="brand" href="/secretaria/" aria-label="Painel da secretaria">
+        <svg viewBox="0 0 40 22" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 16h38"/><path d="M12 3v14M28 3v14"/><path d="M1 11.5C6 9.5 10 6 12 3c3 6.5 13 6.5 16 0 2 3 6 6.5 11 8.5"/><path d="M16 7.6V16M20 8.4V16M24 7.6V16M5 9.8V16M8.5 7.4V16M31.5 7.4V16M35 9.8V16" opacity=".55"/><path d="M3 19.5c3-.9 5-.9 8 0s5 .9 8 0 5-.9 8 0 5 .9 8 0" opacity=".45"/></svg>
+        <span class="brand__t"><span class="brand__n">Yacht Club São Vicente</span><span class="brand__s">Secretaria</span></span>
+      </a>
+      <nav class="pt-hd__a" aria-label="Conta">
+        <span class="pt-quem" data-quem></span>
+        <button class="btn btn--linha pt-sair" type="button" data-sair hidden>Sair</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="pt-main">
+    <p class="pt-carregando" data-tela="carregando">Carregando…</p>
+
+    <section class="pt-acesso" data-tela="entrar" hidden>
+      <div class="pt-acesso__txt">
+        <p class="eyebrow">Equipe do clube</p>
+        <h1 class="pt-h1">Painel da secretaria</h1>
+        <p class="pt-lead">Cadastro dos sócios, códigos de acesso ao portal e comunicados. Acesso só para a equipe autorizada.</p>
+      </div>
+      <form class="pt-card pt-form" data-form="entrar" novalidate>
+        <h2 class="pt-h2">Entrar</h2>
+        <label class="pt-campo"><span>E-mail</span><input name="email" type="email" autocomplete="username" required /></label>
+        <label class="pt-campo"><span>Senha</span>
+          <span class="pt-senha"><input id="q-senha" name="senha" type="password" autocomplete="current-password" required /><button type="button" class="pt-olho" data-olho="q-senha" aria-pressed="false">Mostrar</button></span>
+        </label>
+        <p class="pt-erro" role="alert" data-erro hidden></p>
+        <button class="btn btn--marinho pt-cheio" type="submit">Entrar</button>
+        <button class="pt-link pt-link--botao" type="button" data-ir="ativar">Primeiro acesso ou nova senha (com código)</button>
+      </form>
+    </section>
+
+    <section class="pt-acesso" data-tela="ativar" hidden>
+      <div class="pt-acesso__txt">
+        <p class="eyebrow">Equipe do clube</p>
+        <h1 class="pt-h1">Ativar acesso</h1>
+        <p class="pt-lead">Use o e-mail convidado e o código que o administrador passou. O código vale uma vez.</p>
+      </div>
+      <form class="pt-card pt-form" data-form="ativar" novalidate>
+        <h2 class="pt-h2">Código da equipe</h2>
+        <label class="pt-campo"><span>E-mail</span><input name="email" type="email" autocomplete="username" required /></label>
+        <label class="pt-campo"><span>Seu nome</span><input name="nome" autocomplete="name" /></label>
+        <label class="pt-campo"><span>Código</span><input name="codigo" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required /></label>
+        <label class="pt-campo"><span>Senha nova</span>
+          <span class="pt-senha"><input id="a-senha" name="senha" type="password" autocomplete="new-password" minlength="8" required /><button type="button" class="pt-olho" data-olho="a-senha" aria-pressed="false">Mostrar</button></span>
+          <small>Pelo menos 8 caracteres, com letras e números.</small>
+        </label>
+        <p class="pt-erro" role="alert" data-erro hidden></p>
+        <button class="btn btn--marinho pt-cheio" type="submit">Salvar e entrar</button>
+        <button class="pt-link pt-link--botao" type="button" data-ir="entrar">Já tenho senha</button>
+      </form>
+    </section>
+
+    <div data-tela="painel" hidden>
+      <nav class="pt-abas" role="tablist" aria-label="Seções">
+        <button role="tab" data-aba="socios" aria-selected="true">Sócios</button>
+        <button role="tab" data-aba="comunicados" aria-selected="false">Comunicados</button>
+        <button role="tab" data-aba="equipe" aria-selected="false" data-so-admin hidden>Equipe</button>
+        <button role="tab" data-aba="registro" aria-selected="false">Registro de atividades</button>
+      </nav>
+
+      <!-- Sócios -->
+      <section data-painel="socios">
+        <div class="pt-barra">
+          <label class="pt-busca"><span class="sr">Buscar</span><input type="search" data-busca placeholder="Buscar por nome, CPF ou matrícula" /></label>
+          <button class="btn btn--marinho" type="button" data-novo>Novo sócio</button>
+          <button class="btn btn--linha" type="button" data-importar>Importar planilha</button>
+        </div>
+        <p class="pt-nota" data-contagem></p>
+        <div class="pt-tabela"><table>
+          <thead><tr><th>Matrícula</th><th>Nome</th><th>CPF</th><th>Categoria</th><th>Situação</th><th>Portal</th><th><span class="sr">Ações</span></th></tr></thead>
+          <tbody data-lista></tbody>
+        </table></div>
+      </section>
+
+      <!-- Comunicados -->
+      <section data-painel="comunicados" hidden>
+        <form class="pt-card pt-form pt-form--largo" data-form="comunicado" novalidate>
+          <h2 class="pt-h2">Novo comunicado</h2>
+          <label class="pt-campo"><span>Título</span><input name="titulo" maxlength="140" required /></label>
+          <label class="pt-campo"><span>Resumo (opcional)</span><input name="resumo" maxlength="240" /></label>
+          <label class="pt-campo"><span>Texto</span><textarea name="corpo" rows="6" required></textarea></label>
+          <div class="pt-linha">
+            <label class="pt-campo"><span>Tipo</span><select name="tipo"><option value="geral">Geral</option><option value="funcionamento">Funcionamento</option><option value="evento">Evento</option><option value="financeiro">Financeiro</option></select></label>
+            <label class="pt-check"><input type="checkbox" name="fixado" /> Fixar no topo</label>
+            <label class="pt-check"><input type="checkbox" name="publicado" checked /> Publicar agora</label>
+          </div>
+          <p class="pt-erro" role="alert" data-erro hidden></p>
+          <button class="btn btn--marinho" type="submit">Salvar comunicado</button>
+        </form>
+        <div data-comunicados></div>
+      </section>
+
+      <!-- Equipe -->
+      <section data-painel="equipe" hidden>
+        <form class="pt-card pt-form pt-form--largo" data-form="convite" novalidate>
+          <h2 class="pt-h2">Convidar para a equipe</h2>
+          <div class="pt-linha">
+            <label class="pt-campo"><span>E-mail</span><input name="email" type="email" required /></label>
+            <label class="pt-campo"><span>Papel</span><select name="papel"><option value="secretaria">Secretaria</option><option value="admin">Administrador</option></select></label>
+          </div>
+          <p class="pt-nota">Depois do convite, gere o código e passe à pessoa. Ela ativa o acesso em “Primeiro acesso”.</p>
+          <p class="pt-erro" role="alert" data-erro hidden></p>
+          <button class="btn btn--marinho" type="submit">Convidar e gerar código</button>
+        </form>
+        <div data-equipe></div>
+      </section>
+
+      <!-- Registro -->
+      <section data-painel="registro" hidden>
+        <p class="pt-nota">As últimas 100 ações registradas no portal.</p>
+        <div class="pt-tabela"><table>
+          <thead><tr><th>Quando</th><th>Ação</th><th>Quem</th><th>Sócio</th></tr></thead>
+          <tbody data-registro></tbody>
+        </table></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Janela para editar, importar e mostrar código -->
+  <dialog class="pt-dialogo" data-dialogo>
+    <div class="pt-dialogo__c" data-dialogo-c></div>
+  </dialog>
+
+  <script type="module" src="/src/portal/secretaria.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Portal do Associado · Yacht Club São Vicente</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="same-origin" />
+  <meta name="theme-color" content="#0c2340" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body class="pt">
+  <a class="sr" href="#conteudo">Pular para o conteúdo</a>
+  <header class="pt-hd">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Yacht Club São Vicente, site do clube">
+        <svg viewBox="0 0 40 22" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 16h38"/><path d="M12 3v14M28 3v14"/><path d="M1 11.5C6 9.5 10 6 12 3c3 6.5 13 6.5 16 0 2 3 6 6.5 11 8.5"/><path d="M16 7.6V16M20 8.4V16M24 7.6V16M5 9.8V16M8.5 7.4V16M31.5 7.4V16M35 9.8V16" opacity=".55"/><path d="M3 19.5c3-.9 5-.9 8 0s5 .9 8 0 5-.9 8 0 5 .9 8 0" opacity=".45"/></svg>
+        <span class="brand__t"><span class="brand__n">Yacht Club São Vicente</span><span class="brand__s">Portal do Associado</span></span>
+      </a>
+      <nav class="pt-hd__a" aria-label="Conta">
+        <a class="pt-link" href="/">Site do clube</a>
+        <button class="btn btn--linha pt-sair" type="button" data-sair hidden>Sair</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="pt-main">
+    <p class="pt-carregando" data-tela="carregando">Carregando…</p>
+
+    <!-- Entrar -->
+    <section class="pt-acesso" data-tela="entrar" hidden>
+      <div class="pt-acesso__txt">
+        <p class="eyebrow">Área do sócio</p>
+        <h1 class="pt-h1">Portal do Associado</h1>
+        <p class="pt-lead">Entre com o seu CPF e a sua senha para ver seu cadastro, a situação financeira do Condomob e os comunicados do clube.</p>
+      </div>
+      <form class="pt-card pt-form" data-form="entrar" novalidate>
+        <h2 class="pt-h2">Entrar</h2>
+        <label class="pt-campo"><span>CPF</span><input id="e-cpf" name="cpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" required /></label>
+        <label class="pt-campo"><span>Senha</span>
+          <span class="pt-senha"><input id="e-senha" name="senha" type="password" autocomplete="current-password" required /><button type="button" class="pt-olho" data-olho="e-senha" aria-pressed="false">Mostrar</button></span>
+        </label>
+        <p class="pt-erro" role="alert" data-erro hidden></p>
+        <button class="btn btn--marinho pt-cheio" type="submit">Entrar</button>
+        <button class="pt-link pt-link--botao" type="button" data-ir="codigo">Primeiro acesso ou esqueci a senha</button>
+      </form>
+    </section>
+
+    <!-- Primeiro acesso / nova senha -->
+    <section class="pt-acesso" data-tela="codigo" hidden>
+      <div class="pt-acesso__txt">
+        <p class="eyebrow">Primeiro acesso</p>
+        <h1 class="pt-h1">Crie sua senha</h1>
+        <ol class="pt-passos">
+          <li>Peça o seu <strong>código de acesso</strong> à secretaria. Ele vale por 48 horas e só pode ser usado uma vez.</li>
+          <li>Digite o CPF, o código e a senha nova.</li>
+          <li>Pronto: depois, entre só com o CPF e a senha.</li>
+        </ol>
+        <p class="pt-acoes">
+          <a class="btn btn--ouro" href="https://wa.me/5513974066058?text=Ol%C3%A1!%20Sou%20s%C3%B3cio%20do%20Yacht%20Club%20e%20quero%20o%20c%C3%B3digo%20de%20acesso%20ao%20Portal%20do%20Associado." target="_blank" rel="noopener">Pedir pelo WhatsApp</a>
+          <a class="btn btn--linha" href="tel:+551335671200">(13) 3567-1200</a>
+        </p>
+      </div>
+      <form class="pt-card pt-form" data-form="codigo" novalidate>
+        <h2 class="pt-h2">Código de acesso</h2>
+        <label class="pt-campo"><span>CPF</span><input id="c-cpf" name="cpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" required /></label>
+        <label class="pt-campo"><span>Código</span><input name="codigo" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required /></label>
+        <label class="pt-campo"><span>Senha nova</span>
+          <span class="pt-senha"><input id="c-senha" name="senha" type="password" autocomplete="new-password" minlength="8" required /><button type="button" class="pt-olho" data-olho="c-senha" aria-pressed="false">Mostrar</button></span>
+          <small>Pelo menos 8 caracteres, com letras e números.</small>
+        </label>
+        <label class="pt-campo"><span>Repita a senha</span><input name="senha2" type="password" autocomplete="new-password" required /></label>
+        <p class="pt-erro" role="alert" data-erro hidden></p>
+        <button class="btn btn--marinho pt-cheio" type="submit">Salvar senha e entrar</button>
+        <button class="pt-link pt-link--botao" type="button" data-ir="entrar">Já tenho senha</button>
+      </form>
+    </section>
+
+    <!-- Painel -->
+    <div data-tela="painel" hidden>
+      <div class="pt-topo">
+        <p class="eyebrow" data-p="saudacao">Bem-vindo</p>
+        <h1 class="pt-h1" data-p="nome"></h1>
+        <dl class="pt-resumo">
+          <div><dt>Matrícula</dt><dd data-p="matricula"></dd></div>
+          <div><dt>Categoria</dt><dd data-p="categoria"></dd></div>
+          <div><dt>Situação</dt><dd><span class="pt-selo" data-p="situacao"></span></dd></div>
+        </dl>
+      </div>
+
+      <div class="pt-grade">
+        <section class="pt-card pt-fin" aria-labelledby="t-fin">
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-fin">Financeiro</h2><span class="pt-tag">Dados do Condomob</span></div>
+          <div data-p="financeiro"></div>
+        </section>
+
+        <section class="pt-card" aria-labelledby="t-atalhos">
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-atalhos">Atalhos</h2></div>
+          <ul class="pt-atalhos">
+            <li><a href="/formularios/socio/"><strong>Atualizar cadastro</strong><span>Seus dados e dependentes, com assinatura digital</span></a></li>
+            <li><a href="/formularios/embarcacao/"><strong>Embarcação e marinheiro</strong><span>Ficha da garagem náutica</span></a></li>
+            <li><a href="https://wa.me/5513974066058" target="_blank" rel="noopener"><strong>Falar com a secretaria</strong><span>WhatsApp (13) 97406-6058</span></a></li>
+            <li><a href="mailto:secretaria@ycsv.com.br"><strong>Enviar e-mail</strong><span>secretaria@ycsv.com.br</span></a></li>
+          </ul>
+        </section>
+
+        <section class="pt-card pt-card--largo" aria-labelledby="t-com">
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-com">Comunicados</h2></div>
+          <div data-p="comunicados"></div>
+        </section>
+
+        <section class="pt-card pt-card--largo" aria-labelledby="t-dados">
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-dados">Meus dados</h2><a class="pt-link" href="/formularios/socio/">Pedir alteração</a></div>
+          <div data-p="dados"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pt-ft">
+    <div class="wrap">
+      <p>Acesso individual e protegido. Seus dados são usados só pela secretaria do clube para a gestão do quadro social, conforme a LGPD. Os acessos ficam registrados para sua segurança. Não compartilhe sua senha.</p>
+      <p>Yacht Club São Vicente · Av. Tupiniquins, 1200 · Japuí · São Vicente/SP · <a href="mailto:secretaria@ycsv.com.br">secretaria@ycsv.com.br</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/portal/portal.js"></script>
+</body>
+</html>

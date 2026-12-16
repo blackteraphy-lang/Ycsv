@@ -48,6 +48,8 @@ export default defineConfig(({ mode }) => ({
         formularios: resolve(import.meta.dirname, 'formularios/index.html'),
         socio: resolve(import.meta.dirname, 'formularios/socio/index.html'),
         embarcacao: resolve(import.meta.dirname, 'formularios/embarcacao/index.html'),
+        portal: resolve(import.meta.dirname, 'portal/index.html'),
+        secretaria: resolve(import.meta.dirname, 'secretaria/index.html'),
       },
     },
   },

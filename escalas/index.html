@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escalas · Yacht Club São Vicente</title>
+<style>
+  :root {
+    --abismo: #04202c;
+    --turquesa: #2fb3b8;
+    --turquesa-escura: #1f8f95;
+    --cal: #f7f5f0;
+    --tinta: #0b2129;
+    --tinta-2: #4d5f64;
+    --linha: #d9d4c9;
+    --alerta: #c62828;
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 var(--f); color: var(--tinta); background: var(--cal); }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  .top { background: var(--abismo); color: var(--cal); display: flex; align-items: center; gap: 24px; padding: 14px 24px; flex-wrap: wrap; }
+  .brand { display: flex; flex-direction: column; margin-right: auto; }
+  .brand strong { font-size: 17px; letter-spacing: .01em; }
+  .brand span { font-size: 11px; text-transform: uppercase; letter-spacing: .24em; color: var(--turquesa); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { background: none; border: 0; color: var(--cal); opacity: .7; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { opacity: 1; background: rgba(47,179,184,.18); box-shadow: inset 0 -2px var(--turquesa); }
+
+  main { padding: 20px 24px 48px; }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .hint { color: var(--tinta-2); font-size: 13px; margin: 0 0 12px; max-width: 760px; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .bar label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .sep { flex: 1; }
+  .btn { background: #fff; border: 1px solid var(--linha); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--turquesa-escura); }
+  .btn.primary { background: var(--turquesa-escura); border-color: var(--turquesa-escura); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #187a80; }
+  .btn.small { padding: 3px 8px; font-size: 12px; }
+  .btn.danger:hover { border-color: var(--alerta); color: var(--alerta); }
+  input[type="text"], input[type="number"], input[type="time"], input[type="month"], select {
+    background: #fff; border: 1px solid var(--linha); border-radius: 6px; padding: 6px 8px;
+  }
+  input[type="number"] { width: 64px; }
+  input[type="color"] { width: 36px; height: 30px; padding: 0; border: 1px solid var(--linha); border-radius: 6px; background: #fff; }
+
+  .legenda { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 10px; font-size: 13px; color: var(--tinta-2); }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda i { width: 22px; height: 14px; border-radius: 3px; display: inline-block; }
+
+  .banner { background: #fff4e0; border: 1px solid #f0c878; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
+  .vazio { background: #fff; border: 1px dashed var(--linha); border-radius: 8px; padding: 40px; text-align: center; color: var(--tinta-2); }
+
+  .gridwrap { overflow-x: auto; background: #fff; border: 1px solid var(--linha); border-radius: 8px; }
+  table.grade { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .grade th, .grade td { border: 1px solid #e6e1d7; padding: 0; text-align: center; }
+  .grade thead th { background: #f1ede4; font-weight: 600; padding: 4px 2px; min-width: 33px; }
+  .grade thead th.fds { background: #e4ddcd; }
+  .grade thead .titulo { font-size: 13px; }
+  .grade .nome, .grade .cargo { text-align: left; padding: 4px 8px; position: sticky; background: #fff; z-index: 1; }
+  .grade .nome { left: 0; min-width: 130px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .grade .cargo { left: 130px; min-width: 100px; color: var(--tinta-2); box-shadow: 1px 0 #e6e1d7; }
+  .grade thead .nome, .grade thead .cargo { background: #f1ede4; z-index: 2; }
+  .grade tr.grupo td { border-top: 2px solid #cfc8b8; }
+  .grade td.c { height: 26px; min-width: 33px; cursor: pointer; font-weight: 600; user-select: none; position: relative; }
+  .grade td.c:hover { outline: 2px solid var(--abismo); outline-offset: -2px; }
+  .grade td.c.erro::after { content: ""; position: absolute; inset: 1px; border: 2px dashed #fff; outline: 2px solid var(--alerta); outline-offset: -1px; pointer-events: none; }
+  .grade td.c.vazia { background: repeating-linear-gradient(45deg, #fafafa 0 4px, #eee 4px 8px); }
+  .grade .res { min-width: 30px; padding: 4px 4px; color: var(--tinta-2); background: #faf8f3; }
+  .grade thead .res { background: #f1ede4; }
+  .grade tfoot td { padding: 3px 2px; color: var(--tinta-2); background: #faf8f3; }
+  .grade tfoot td.falta { color: var(--alerta); font-weight: 700; background: #fdecec; }
+  .grade tfoot .nome { background: #faf8f3; font-weight: 400; }
+  .grade th.diaerro { box-shadow: inset 0 -3px var(--alerta); }
+
+  .alertas { margin-top: 16px; }
+  .alertas h3 { font-size: 14px; margin: 0 0 6px; }
+  .alertas ul { margin: 0; padding-left: 18px; max-height: 260px; overflow: auto; }
+  .alertas li { margin: 2px 0; }
+  .alertas .ok { color: #2e7d32; font-weight: 500; }
+  .alertas .ruim { color: var(--alerta); }
+
+  table.form { border-collapse: collapse; background: #fff; border: 1px solid var(--linha); border-radius: 8px; }
+  .form th, .form td { padding: 6px 8px; border-bottom: 1px solid #eee8dc; text-align: left; vertical-align: middle; }
+  .form th { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--tinta-2); font-weight: 600; background: #faf8f3; }
+  .form td.num, .form th.num { text-align: center; }
+  .chk { display: inline-flex; gap: 4px; align-items: center; margin-right: 8px; }
+  .acoes { display: flex; gap: 4px; }
+  .cobnote { font-size: 12px; color: var(--tinta-2); }
+  .cobnote.ruim { color: var(--alerta); }
+  .regras { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; max-width: 980px; }
+  .regras label { background: #fff; border: 1px solid var(--linha); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .regras label b { font-weight: 600; }
+  .regras label small { color: var(--tinta-2); }
+
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body { background: #fff; }
+    .top, .bar, .banner, .noprint, .alertas { display: none !important; }
+    main { padding: 0; }
+    .printhead { display: block !important; font-size: 13px; margin-bottom: 6px; }
+    .gridwrap { border: 0; overflow: visible; }
+    table.grade { font-size: 7.5px; }
+    .grade td.c { height: 16px; min-width: 0; }
+    .grade thead th { min-width: 0; padding: 2px 1px; }
+    .grade .nome { min-width: 0; }
+    .grade .nome, .grade .cargo { position: static; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  .printhead { display: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><strong>Yacht Club São Vicente</strong><span>Gerador de escalas</span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="escala" aria-selected="true">Escala</button>
+    <button role="tab" data-tab="equipe" aria-selected="false">Equipe</button>
+    <button role="tab" data-tab="regras" aria-selected="false">Turnos e regras</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ESCALA -->
+  <section id="tab-escala">
+    <div class="bar">
+      <label>Mês <input type="month" id="mes"></label>
+      <button class="btn primary" id="gerar">Gerar escala</button>
+      <button class="btn" id="variar" title="Gera outra distribuição com as mesmas regras">Outra variação</button>
+      <span class="sep"></span>
+      <button class="btn" id="xls">Exportar Excel</button>
+      <button class="btn" id="csv">CSV</button>
+      <button class="btn" id="imprimir">Imprimir / PDF</button>
+    </div>
+    <div id="banner"></div>
+    <div class="legenda" id="legenda"></div>
+    <div class="printhead" id="printhead"></div>
+    <div id="gradeBox"></div>
+    <p class="hint noprint" style="margin-top:10px">Clique numa célula para trocar (Folga → T. 1 → T. 2 → …); com <kbd>Shift</kbd> volta. A conferência abaixo é refeita a cada troca. Células com contorno vermelho têm algum problema.</p>
+    <div class="alertas" id="alertas"></div>
+  </section>
+
+  <!-- EQUIPE -->
+  <section id="tab-equipe" hidden>
+    <h2>Equipe</h2>
+    <p class="hint">Cada cargo é escalado como um grupo: as folgas de quem tem o mesmo cargo são espalhadas para manter a cobertura mínima (aba “Turnos e regras”). Marque em quais turnos a pessoa pode trabalhar: com um turno só, ela fica fixa nele; com mais de um, entra no rodízio.</p>
+    <table class="form" id="equipeTab"></table>
+    <p><button class="btn" id="addFunc">+ Adicionar funcionário</button></p>
+  </section>
+
+  <!-- REGRAS -->
+  <section id="tab-regras" hidden>
+    <h2>Turnos</h2>
+    <p class="hint">O horário de cada turno é usado para conferir o descanso entre jornadas (por exemplo, quem sai às 06:00 do T. 3 não pode entrar às 06:00 no T. 1).</p>
+    <table class="form" id="turnosTab"></table>
+    <p><button class="btn" id="addTurno">+ Adicionar turno</button></p>
+
+    <h2>Regras</h2>
+    <div class="regras">
+      <label><b>Descanso mínimo entre jornadas</b>
+        <span><input type="number" id="rDescanso" min="0" max="48" step="1"> horas</span>
+        <small>A CLT pede 11 h (art. 66).</small></label>
+      <label><b>Domingo de folga</b>
+        <span>pelo menos 1 a cada <input type="number" id="rDomingo" min="1" max="7" step="1"> semanas</span>
+        <small>Vale para 6×1 e 5×2. No comércio a lei pede 1 a cada 3 semanas; nas demais atividades, em geral 1 a cada 7. Confirme com o contador e a convenção coletiva. No 6×1, quanto menor o número, mais folgas extras a escala precisa dar.</small></label>
+      <label><b>Rodízio de turno</b>
+        <select id="rRodizio">
+          <option value="1">Troca de turno a cada folga</option>
+          <option value="2">Troca a cada 2 folgas</option>
+          <option value="4">Troca a cada 4 folgas</option>
+          <option value="0">Sem rodízio (fica no primeiro turno marcado)</option>
+        </select>
+        <small>A troca só acontece depois de uma folga, para respeitar o descanso.</small></label>
+    </div>
+
+    <h2>Cobertura mínima por cargo</h2>
+    <p class="hint">Quantas pessoas de cada cargo precisam estar em serviço em cada turno, todos os dias. O gerador segura as folgas para não ficar abaixo disso quando for possível.</p>
+    <table class="form" id="cobTab"></table>
+
+    <h2>Arquivo</h2>
+    <p class="hint">Tudo fica salvo neste navegador. Para levar para outro computador ou guardar cópia, baixe o arquivo.</p>
+    <div class="bar">
+      <button class="btn" id="baixar">Baixar arquivo (.json)</button>
+      <label class="btn" style="font-weight:400">Abrir arquivo… <input type="file" id="abrir" accept=".json,application/json" hidden></label>
+      <button class="btn danger" id="reset">Restaurar exemplo</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const KEY = 'ycsv-escalas-v1';
+  const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const REGIMES = {
+    '6x1': { nome: '6×1 (1 folga por semana)', fpw: 1, max: 6 },
+    '5x2': { nome: '5×2 (2 folgas por semana)', fpw: 2, max: 5 },
+    '12x36': { nome: '12×36 (dia sim, dia não)', max: 1 },
+    'segsex': { nome: 'Seg. a sex. (folga sáb. e dom.)', max: 5 },
+  };
+
+  // ---------- estado ----------
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  function proximoMes() {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  function exemplo() {
+    const equipe = [
+      ['Marinheiro', ['T1', 'T2']], ['Marinheiro', ['T1', 'T2']], ['Marinheiro', ['T1', 'T2']],
+      ['Portaria', ['T1', 'T2', 'T3']], ['Portaria', ['T1', 'T2', 'T3']], ['Portaria', ['T1', 'T2', 'T3']], ['Portaria', ['T1', 'T2', 'T3']], ['Portaria', ['T1', 'T2', 'T3']],
+      ['Recepção', ['T1', 'T2']], ['Recepção', ['T1', 'T2']], ['Recepção', ['T1', 'T2']],
+    ].map(([cargo, turnos], i) => ({ id: uid(), nome: `Funcionário ${i + 1}`, cargo, regime: '6x1', turnos, folgaFixa: '' }));
+    return {
+      versao: 1,
+      mes: proximoMes(),
+      turnos: [
+        { id: 'T1', rotulo: 'T. 1', ini: '06:00', fim: '14:00', cor: '#f6c544' },
+        { id: 'T2', rotulo: 'T. 2', ini: '14:00', fim: '22:00', cor: '#3f8fd2' },
+        { id: 'T3', rotulo: 'T. 3', ini: '22:00', fim: '06:00', cor: '#e5484d' },
+      ],
+      folga: { rotulo: 'Folga', cor: '#4cbb5e' },
+      regras: { descanso: 11, domingo: 3, rodizio: 1 },
+      cobertura: {
+        'Marinheiro': { T1: 1, T2: 1 },
+        'Portaria': { T1: 1, T2: 1, T3: 1 },
+        'Recepção': { T1: 1, T2: 1 },
+      },
+      equipe,
+      escalas: {}, // mes -> { seed, grade: { idFuncionario: [codigo por dia] } }
+    };
+  }
+  let st;
+  try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
+  if (!st || !st.equipe) st = exemplo();
+  const salvar = () => localStorage.setItem(KEY, JSON.stringify(st));
+
+  // ---------- utilidades ----------
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const min = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+  const dur = (t) => ((min(t.fim) - min(t.ini) + 1440) % 1440) || 1440;
+  const turnoPor = () => Object.fromEntries(st.turnos.map((t) => [t.id, t]));
+  function mulberry32(a) {
+    return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function contraste(hex) {
+    const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? '#0b2129' : '#ffffff';
+  }
+  function infoMes(mes) {
+    const [Y, M] = mes.split('-').map(Number);
+    const n = new Date(Y, M, 0).getDate();
+    const dow = Array.from({ length: n }, (_, d) => new Date(Y, M - 1, d + 1).getDay());
+    return { Y, M, n, dow };
+  }
+  function grupos() {
+    const g = new Map();
+    for (const e of st.equipe) { const c = (e.cargo || 'Sem cargo').trim() || 'Sem cargo'; if (!g.has(c)) g.set(c, []); g.get(c).push(e); }
+    return g;
+  }
+  const cargoDe = (e) => (e.cargo || 'Sem cargo').trim() || 'Sem cargo';
+  // horas de descanso entre o turno a (dia d) e o turno b (dia d+1)
+  function descanso(a, b, T) {
+    const A = T[a], B = T[b]; if (!A || !B) return 99;
+    return (1440 + min(B.ini) - (min(A.ini) + dur(A))) / 60;
+  }
+  const rotulo = (c, T) => (c === 'F' ? st.folga.rotulo : (T[c] ? T[c].rotulo : '?'));
+  const cor = (c, T) => (c === 'F' ? st.folga.cor : (T[c] ? T[c].cor : '#cccccc'));
+
+  // ---------- gerador ----------
+  // gera muitas tentativas e fica com a que tem menos problemas
+  function gerar(seed) {
+    const { n } = infoMes(st.mes);
+    const PESO = { cobertura: 3, descanso: 6, seguidos: 6, domingo: 2, turno: 6 };
+    let melhor = null, nota = Infinity;
+    for (let k = 0; k < 300; k++) {
+      const grade = tentativa(mulberry32(seed * 7919 + n + k * 104729));
+      const { lista } = conferir({ grade });
+      let s = 0;
+      for (const p of lista) s += PESO[p.tipo] || 1;
+      // desempate: folgas parecidas entre colegas
+      const folgas = st.equipe.map((e) => grade[e.id].filter((c) => c === 'F').length);
+      s += (Math.max(...folgas) - Math.min(...folgas)) * 0.01;
+      // desempate: o mínimo de folgas além do regime
+      st.equipe.forEach((e, i) => { const r = REGIMES[e.regime]; if (r && r.fpw) s += Math.max(0, folgas[i] - Math.round(r.fpw * n / 7)) * 0.002; });
+      if (s < nota) { nota = s; melhor = grade; }
+    }
+    st.escalas[st.mes] = { seed, grade: melhor };
+    salvar();
+    render();
+  }
+
+  function tentativa(rnd) {
+    const { n, dow } = infoMes(st.mes);
+    const T = turnoPor();
+    const R = st.regras;
+    const rod = +R.rodizio || 0;
+    const grade = {}, I = {};
+    const G = grupos();
+
+    for (const lista of G.values()) {
+      lista.forEach((e, i) => {
+        const reg = REGIMES[e.regime] || REGIMES['6x1'];
+        let allowed = (e.turnos || []).filter((id) => T[id]);
+        if (!allowed.length) allowed = [st.turnos[0].id];
+        I[e.id] = {
+          allowed,
+          // começa cada pessoa num ponto diferente do ciclo, para as folgas não caírem juntas
+          consec: reg.fpw ? Math.floor(i * reg.max / lista.length + rnd() * 1.5) % reg.max : 0,
+          off: 0,
+          domSem: Math.max(0, (+R.domingo || 1) - 1 - (i % (+R.domingo || 1))),
+          turno: allowed[(i + Math.floor(rnd() * allowed.length)) % allowed.length],
+          ciclos: rod ? Math.floor(rnd() * rod) : 0,
+          fase: i % 2,
+        };
+        grade[e.id] = new Array(n).fill(null);
+      });
+    }
+
+    // 0) domingos de folga planejados: em cada domingo, folga quem está há mais domingos trabalhando
+    const domPlan = new Set();
+    const nDom = Math.max(1, +R.domingo || 1);
+    const ehFlex = (e) => (e.regime === '6x1' || e.regime === '5x2') && (e.folgaFixa === '' || e.folgaFixa == null);
+    for (const [cargo, lista] of G) {
+      const flex = lista.filter(ehFlex);
+      if (!flex.length) continue;
+      const cob = st.cobertura[cargo] || {};
+      const minTot = Object.entries(cob).reduce((s, [id, v]) => s + (T[id] ? (+v || 0) : 0), 0);
+      const ds = {};
+      flex.forEach((e) => (ds[e.id] = I[e.id].domSem));
+      for (let d = 0; d < n; d++) {
+        if (dow[d] !== 0) continue;
+        let fixos = 0;
+        for (const e of lista) {
+          if (ehFlex(e)) continue;
+          if (e.regime === '12x36') fixos += (d + I[e.id].fase) % 2 === 0 ? 1 : 0;
+          else if (e.regime !== 'segsex') { const f = +e.folgaFixa; fixos += (f === 0 || (e.regime === '5x2' && f === 6)) ? 0 : 1; }
+        }
+        const vagas = Math.max(0, flex.length - Math.max(0, minTot - fixos));
+        const quer = Math.min(vagas, Math.ceil(flex.length / nDom));
+        const ordem = flex.map((e) => [e, ds[e.id] + rnd() * 0.5]).sort((a, b) => b[1] - a[1]);
+        ordem.forEach(([e], k) => { if (k < quer) { domPlan.add(`${e.id}:${d}`); ds[e.id] = 0; } else ds[e.id]++; });
+      }
+    }
+
+    // turnos de quem trabalha no dia d (roda logo depois das folgas do mesmo dia)
+    const desc = +R.descanso || 0;
+    const turnosDia = (d) => {
+      for (const [cargo, lista] of G) {
+        const cob = st.cobertura[cargo] || {};
+        const trab = lista.filter((e) => grade[e.id][d] === 'W');
+        if (!trab.length) continue;
+        const asg = new Map();
+        const ant = (e) => (d > 0 ? grade[e.id][d - 1] : null);
+        const podeApos = (e, t) => { const p = ant(e); return !p || p === 'F' || descanso(p, t, T) >= desc; };
+        const conta = (t) => { let c = 0; for (const v of asg.values()) if (v === t) c++; return c; };
+        // quem continua trabalhando fica no turno (troca só depois de folga, por causa do descanso)
+        const voltando = [];
+        for (const e of trab) {
+          const x = I[e.id], p = ant(e);
+          if (p && p !== 'F' && x.allowed.includes(p)) asg.set(e.id, p);
+          else voltando.push(e);
+        }
+        // quem volta de folga vai para onde falta gente; empate decide pelo rodízio
+        voltando.sort(() => rnd() - 0.5);
+        for (const e of voltando) {
+          const x = I[e.id];
+          let pref = x.turno;
+          if (d > 0 && e.regime !== '12x36' && x.allowed.length > 1) {
+            x.ciclos++;
+            if (rod && x.ciclos >= rod) { pref = x.allowed[(x.allowed.indexOf(pref) + 1) % x.allowed.length]; x.ciclos = 0; }
+          }
+          if (!rod || e.regime === '12x36') { asg.set(e.id, x.allowed.includes(x.turno) ? x.turno : x.allowed[0]); continue; }
+          let melhor = pref, nota = -Infinity;
+          for (const t of x.allowed) {
+            if (!podeApos(e, t)) continue;
+            const s = ((+cob[t] || 0) - conta(t)) * 10 + (t === pref ? 1 : 0) + rnd() * 0.1;
+            if (s > nota) { nota = s; melhor = t; }
+          }
+          asg.set(e.id, melhor);
+        }
+        // completa a cobertura mínima movendo quem está sobrando em outro turno
+        for (const tur of st.turnos) {
+          const m = +cob[tur.id] || 0;
+          let guard = 0;
+          while (conta(tur.id) < m && guard++ < 50) {
+            const cands = trab.filter((e) => {
+              const atual = asg.get(e.id);
+              return atual !== tur.id && I[e.id].allowed.includes(tur.id) && conta(atual) > (+cob[atual] || 0) && podeApos(e, tur.id);
+            });
+            if (!cands.length) break;
+            cands.sort((a, b) => (ant(a) === 'F' ? 0 : 1) - (ant(b) === 'F' ? 0 : 1) + (rnd() - 0.5) * 0.2);
+            asg.set(cands[0].id, tur.id);
+          }
+        }
+        // espalha quem sobra, para não ficar todo mundo extra no mesmo turno
+        for (let guard = 0; guard < 20; guard++) {
+          const sobra = (t) => conta(t) - (+cob[t] || 0);
+          const ids = [...new Set(trab.flatMap((e) => I[e.id].allowed))];
+          if (ids.length < 2) break;
+          ids.sort((a, b) => sobra(b) - sobra(a));
+          const de = ids[0], para = ids[ids.length - 1];
+          if (sobra(de) - sobra(para) < 2) break;
+          const c = trab.find((e) => asg.get(e.id) === de && I[e.id].allowed.includes(para) && podeApos(e, para) && ant(e) === 'F');
+          if (!c) break;
+          asg.set(c.id, para);
+        }
+        for (const e of trab) {
+          const t = asg.get(e.id);
+          I[e.id].turno = t;
+          grade[e.id][d] = t;
+        }
+      }
+    };
+
+    // 1) folgas e turnos, dia a dia, por cargo
+    for (let d = 0; d < n; d++) {
+      const wd = dow[d], dom = wd === 0;
+      for (const [cargo, lista] of G) {
+        const cob = st.cobertura[cargo] || {};
+        const minTot = Object.entries(cob).reduce((s, [id, v]) => s + (T[id] ? (+v || 0) : 0), 0);
+        let fixosTrabalham = 0;
+        const flex = [];
+        for (const e of lista) {
+          let off = null;
+          if (e.regime === '12x36') off = (d + I[e.id].fase) % 2 === 1;
+          else if (e.regime === 'segsex') off = wd === 0 || wd === 6;
+          else if (e.folgaFixa !== '' && e.folgaFixa != null) {
+            const f = +e.folgaFixa;
+            off = wd === f || (e.regime === '5x2' && wd === (f + 1) % 7);
+          }
+          if (off === null) flex.push(e);
+          else { grade[e.id][d] = off ? 'F' : 'W'; if (!off) fixosTrabalham++; }
+        }
+        if (flex.length) {
+          const reg = (e) => REGIMES[e.regime] || REGIMES['6x1'];
+          // prazo: último dia em que a folga pode cair sem passar do limite de dias seguidos
+          // (se esse dia for um domingo em que a pessoa precisa trabalhar, o prazo volta para o sábado)
+          const prazo = new Map(), domProx = new Map();
+          for (const e of flex) {
+            let D = d + Math.max(0, reg(e).max - I[e.id].consec);
+            let p = null;
+            for (let x = d; x <= Math.min(D, n - 1); x++) if (dow[x] === 0 && domPlan.has(`${e.id}:${x}`)) { p = x; break; }
+            if (p === null) while (D > d && D < n && dow[D] === 0) D--;
+            prazo.set(e, D); domProx.set(e, p);
+          }
+          const forcados = flex.filter((e) => prazo.get(e) <= d && (domProx.get(e) === null || domProx.get(e) === d));
+          const domObrig = dom ? flex.filter((e) => domPlan.has(`${e.id}:${d}`)) : [];
+          const urgentes = flex.filter((e) => prazo.get(e) - d === 1 && domProx.get(e) === null);
+          const obrig = new Set([...forcados, ...domObrig, ...urgentes]);
+          let alvo = 0;
+          for (const e of flex) alvo += reg(e).fpw / 7 * (d + 1) - I[e.id].off;
+          alvo = Math.round(alvo);
+          const precisa = Math.max(0, minTot - fixosTrabalham);
+          const teto = Math.max(0, flex.length - precisa);
+          let k = Math.min(Math.max(alvo, 0), teto);
+          k = Math.max(k, Math.min(obrig.size, teto), forcados.length);
+          k = Math.min(k, flex.length);
+          const nota = (e) => {
+            const x = I[e.id], r = reg(e);
+            if (forcados.includes(e)) return 1e6;
+            if (dom) return domPlan.has(`${e.id}:${d}`) ? 1e5 : -1e3 + rnd();
+            let s = r.fpw / 7 * (d + 1) - x.off;            // folga “devida”
+            s -= (prazo.get(e) - d) * 0.5;                    // prazo mais curto primeiro
+            if (domProx.get(e) !== null) s -= 3;              // já tem domingo de folga logo ali
+            if (d > 0 && grade[e.id][d - 1] === 'F' && r.fpw === 1) s -= 0.8; // evita duas folgas seguidas no 6×1
+            // prefere dar folga a quem está num turno com gente sobrando
+            const ontem = d > 0 ? grade[e.id][d - 1] : null;
+            if (ontem && ontem !== 'F') {
+              const noTurno = lista.filter((o) => grade[o.id][d - 1] === ontem).length;
+              if (noTurno <= (+cob[ontem] || 0)) s -= 0.4;
+            }
+            return s + rnd() * 0.35;
+          };
+          const ordem = flex.map((e) => [e, nota(e)]).sort((a, b) => b[1] - a[1]);
+          ordem.forEach(([e], idx) => { grade[e.id][d] = idx < k ? 'F' : 'W'; });
+        }
+        for (const e of lista) {
+          const x = I[e.id];
+          if (grade[e.id][d] === 'F') { x.off++; x.consec = 0; if (dom) x.domSem = 0; }
+          else { x.consec++; if (dom) x.domSem++; }
+        }
+      }
+      turnosDia(d);
+    }
+
+    return grade;
+  }
+
+  // ---------- conferência ----------
+  function conferir(esc) {
+    const { n, dow } = infoMes(st.mes);
+    const T = turnoPor();
+    const R = st.regras;
+    const lista = [];
+    const problemas = { push: (tipo, msg) => lista.push({ tipo, msg }) };
+    const cel = new Set(), dias = new Set();
+    const nomeDia = (d) => `${String(d + 1).padStart(2, '0')} (${DIAS[dow[d]]})`;
+    // cobertura
+    for (const [cargo, lista] of grupos()) {
+      const cob = st.cobertura[cargo] || {};
+      for (let d = 0; d < n; d++) {
+        for (const t of st.turnos) {
+          const m = +cob[t.id] || 0; if (!m) continue;
+          const c = lista.filter((e) => (esc.grade[e.id] || [])[d] === t.id).length;
+          if (c < m) { problemas.push('cobertura', `Dia ${nomeDia(d)}: ${cargo} com ${c} de ${m} no ${t.rotulo}.`); dias.add(d); }
+        }
+      }
+    }
+    for (const e of st.equipe) {
+      const g = esc.grade[e.id]; if (!g) continue;
+      const reg = REGIMES[e.regime] || REGIMES['6x1'];
+      let seguidos = 0, domSem = 0;
+      for (let d = 0; d < n; d++) {
+        const c = g[d];
+        if (c !== 'F' && c != null && !T[c]) { problemas.push('turno', `${e.nome}, dia ${nomeDia(d)}: turno “${c}” não existe mais.`); cel.add(`${e.id}:${d}`); }
+        if (d > 0 && c && c !== 'F' && g[d - 1] && g[d - 1] !== 'F') {
+          const h = descanso(g[d - 1], c, T);
+          if (h < (+R.descanso || 0)) { problemas.push('descanso', `${e.nome}, dia ${nomeDia(d)}: só ${h.toFixed(h % 1 ? 1 : 0)} h de descanso depois do ${rotulo(g[d - 1], T)}.`); cel.add(`${e.id}:${d}`); }
+        }
+        if (c && c !== 'F') {
+          seguidos++;
+          if (seguidos === reg.max + 1) { problemas.push('seguidos', `${e.nome}: ${seguidos} dias seguidos de trabalho até ${nomeDia(d)} (${reg.nome.split(' ')[0]} permite ${reg.max}).`); cel.add(`${e.id}:${d}`); }
+        } else seguidos = 0;
+        if (dow[d] === 0 && reg.fpw) {
+          if (c === 'F') domSem = 0;
+          else if (++domSem === (+R.domingo || 1)) { problemas.push('domingo', `${e.nome}: ${domSem} domingos seguidos sem folga até ${nomeDia(d)}.`); cel.add(`${e.id}:${d}`); }
+        }
+      }
+    }
+    return { lista, cel, dias };
+  }
+
+  // ---------- desenho ----------
+  function render() {
+    $('#mes').value = st.mes;
+    renderLegenda();
+    renderGrade();
+    renderEquipe();
+    renderTurnos();
+    renderRegras();
+    renderCobertura();
+  }
+
+  function renderLegenda() {
+    const itens = [[st.folga.rotulo, st.folga.cor, '']].concat(st.turnos.map((t) => [t.rotulo, t.cor, `${t.ini}–${t.fim}`]));
+    $('#legenda').innerHTML = itens.map(([r, c, h]) => `<span><i style="background:${esc(c)}"></i>${esc(r)}${h ? ` <small>${esc(h)}</small>` : ''}</span>`).join('');
+  }
+
+  function renderGrade() {
+    const esc_ = st.escalas[st.mes];
+    const { M, Y, n, dow } = infoMes(st.mes);
+    $('#printhead').textContent = `Yacht Club São Vicente · Escala de ${MESES[M - 1]} de ${Y}`;
+    if (!esc_) {
+      $('#banner').innerHTML = '';
+      $('#gradeBox').innerHTML = `<div class="vazio">Nenhuma escala para ${MESES[M - 1]} de ${Y} ainda. Confira a equipe e as regras e clique em <b>Gerar escala</b>.</div>`;
+      $('#alertas').innerHTML = '';
+      return;
+    }
+    const T = turnoPor();
+    const faltando = st.equipe.filter((e) => !esc_.grade[e.id] || esc_.grade[e.id].length !== n);
+    $('#banner').innerHTML = faltando.length
+      ? `<div class="banner">A equipe mudou depois que esta escala foi gerada (${faltando.map((e) => esc(e.nome)).join(', ')} sem escala). Clique em <b>Gerar escala</b> para refazer.</div>` : '';
+    const { lista: problemas, cel, dias } = conferir(esc_);
+
+    let h = '<div class="gridwrap"><table class="grade"><thead><tr><th class="nome titulo" colspan="1">Funcionário</th><th class="cargo"></th>';
+    for (let d = 0; d < n; d++) h += `<th class="${dow[d] === 0 || dow[d] === 6 ? 'fds' : ''}${dias.has(d) ? ' diaerro' : ''}">${DIAS[dow[d]]}</th>`;
+    h += `<th class="res" colspan="${st.turnos.length + 3}">No mês</th></tr><tr><th class="nome">Nome</th><th class="cargo">Cargo</th>`;
+    for (let d = 0; d < n; d++) h += `<th class="${dow[d] === 0 || dow[d] === 6 ? 'fds' : ''}">${d + 1}</th>`;
+    h += `<th class="res" title="Folgas">F</th>${st.turnos.map((t) => `<th class="res">${esc(t.rotulo)}</th>`).join('')}<th class="res" title="Horas no mês">Horas</th><th class="res" title="Domingos de folga">Dom.</th></tr></thead><tbody>`;
+
+    let ultimo = null;
+    for (const e of ordenada()) {
+      const g = esc_.grade[e.id] || [];
+      const cg = cargoDe(e);
+      h += `<tr class="${ultimo !== null && ultimo !== cg ? 'grupo' : ''}"><td class="nome">${esc(e.nome)}</td><td class="cargo">${esc(cg)}</td>`;
+      ultimo = cg;
+      const cont = { F: 0 }; st.turnos.forEach((t) => (cont[t.id] = 0));
+      let min_ = 0, dom = 0;
+      for (let d = 0; d < n; d++) {
+        const c = g[d];
+        if (c == null) { h += `<td class="c vazia" data-e="${e.id}" data-d="${d}"></td>`; continue; }
+        if (c in cont) cont[c]++;
+        if (c === 'F' && dow[d] === 0) dom++;
+        if (T[c]) min_ += dur(T[c]);
+        const bg = cor(c, T);
+        h += `<td class="c${cel.has(`${e.id}:${d}`) ? ' erro' : ''}" data-e="${e.id}" data-d="${d}" style="background:${esc(bg)};color:${contraste(bg)}">${esc(rotulo(c, T))}</td>`;
+      }
+      h += `<td class="res">${cont.F}</td>${st.turnos.map((t) => `<td class="res">${cont[t.id]}</td>`).join('')}<td class="res">${Math.round(min_ / 60)}</td><td class="res">${dom}</td></tr>`;
+    }
+    h += '</tbody><tfoot>';
+    for (const t of st.turnos) {
+      h += `<tr><td class="nome" colspan="2">Em serviço no ${esc(t.rotulo)}</td>`;
+      for (let d = 0; d < n; d++) {
+        const c = st.equipe.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length;
+        let falta = false;
+        for (const [cargo, lista] of grupos()) {
+          const m = +((st.cobertura[cargo] || {})[t.id]) || 0;
+          if (m && lista.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length < m) falta = true;
+        }
+        h += `<td class="${falta ? 'falta' : ''}">${c}</td>`;
+      }
+      h += `<td class="res" colspan="${st.turnos.length + 3}"></td></tr>`;
+    }
+    h += `<tr><td class="nome" colspan="2">De folga</td>`;
+    for (let d = 0; d < n; d++) h += `<td>${st.equipe.filter((e) => (esc_.grade[e.id] || [])[d] === 'F').length}</td>`;
+    h += `<td class="res" colspan="${st.turnos.length + 3}"></td></tr></tfoot></table></div>`;
+    $('#gradeBox').innerHTML = h;
+
+    $('#alertas').innerHTML = problemas.length
+      ? `<h3 class="ruim">${problemas.length} ponto${problemas.length > 1 ? 's' : ''} para conferir</h3><ul>${problemas.map((p) => `<li>${esc(p.msg)}</li>`).join('')}</ul>`
+      : '<h3 class="ok">✓ Escala dentro das regras: cobertura mínima, descanso entre jornadas, dias seguidos e domingos.</h3>';
+  }
+
+  // equipe na ordem dos cargos (a ordem em que cada cargo aparece pela primeira vez)
+  function ordenada() { return [...grupos().values()].flat(); }
+
+  function renderEquipe() {
+    let h = `<thead><tr><th>Nome</th><th>Cargo</th><th>Regime</th><th>Turnos possíveis</th><th>Folga fixa</th><th></th></tr></thead><tbody>`;
+    const cargos = [...new Set(st.equipe.map(cargoDe))];
+    st.equipe.forEach((e, i) => {
+      const fixoOk = e.regime === '6x1' || e.regime === '5x2';
+      h += `<tr data-i="${i}">
+        <td><input type="text" data-k="nome" value="${esc(e.nome)}" style="width:180px"></td>
+        <td><input type="text" data-k="cargo" value="${esc(e.cargo)}" list="cargosList" style="width:140px"></td>
+        <td><select data-k="regime">${Object.entries(REGIMES).map(([k, r]) => `<option value="${k}"${e.regime === k ? ' selected' : ''}>${r.nome}</option>`).join('')}</select></td>
+        <td>${st.turnos.map((t) => `<label class="chk"><input type="checkbox" data-t="${t.id}"${(e.turnos || []).includes(t.id) ? ' checked' : ''}>${esc(t.rotulo)}</label>`).join('')}</td>
+        <td><select data-k="folgaFixa"${fixoOk ? '' : ' disabled'}><option value="">rotativa</option>${DIAS_LONGOS.map((d, k) => `<option value="${k}"${String(e.folgaFixa) === String(k) ? ' selected' : ''}>${e.regime === '5x2' ? `${d} e ${DIAS_LONGOS[(k + 1) % 7]}` : d}</option>`).join('')}</select></td>
+        <td class="acoes"><button class="btn small" data-a="up" title="Subir">↑</button><button class="btn small" data-a="down" title="Descer">↓</button><button class="btn small danger" data-a="del" title="Remover">Remover</button></td>
+      </tr>`;
+    });
+    h += `</tbody>`;
+    $('#equipeTab').innerHTML = h + `<datalist id="cargosList">${cargos.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>`;
+  }
+
+  function renderTurnos() {
+    let h = `<thead><tr><th>Código</th><th>Nome na escala</th><th>Início</th><th>Fim</th><th class="num">Horas</th><th>Cor</th><th></th></tr></thead><tbody>`;
+    h += `<tr><td>F</td><td><input type="text" data-folga="rotulo" value="${esc(st.folga.rotulo)}" style="width:90px"></td><td colspan="3" class="cobnote">folga</td><td><input type="color" data-folga="cor" value="${esc(st.folga.cor)}"></td><td></td></tr>`;
+    st.turnos.forEach((t, i) => {
+      h += `<tr data-i="${i}"><td>${esc(t.id)}</td>
+        <td><input type="text" data-k="rotulo" value="${esc(t.rotulo)}" style="width:90px"></td>
+        <td><input type="time" data-k="ini" value="${esc(t.ini)}"></td>
+        <td><input type="time" data-k="fim" value="${esc(t.fim)}"></td>
+        <td class="num">${(dur(t) / 60).toString().replace('.', ',')}</td>
+        <td><input type="color" data-k="cor" value="${esc(t.cor)}"></td>
+        <td>${st.turnos.length > 1 ? '<button class="btn small danger" data-a="del">Remover</button>' : ''}</td></tr>`;
+    });
+    $('#turnosTab').innerHTML = h + '</tbody>';
+  }
+
+  function renderRegras() {
+    $('#rDescanso').value = st.regras.descanso;
+    $('#rDomingo').value = st.regras.domingo;
+    $('#rRodizio').value = String(st.regras.rodizio);
+  }
+
+  function renderCobertura() {
+    const G = grupos();
+    let h = `<thead><tr><th>Cargo</th><th class="num">Pessoas</th>${st.turnos.map((t) => `<th class="num">${esc(t.rotulo)}</th>`).join('')}<th>Viabilidade</th></tr></thead><tbody>`;
+    for (const [cargo, lista] of G) {
+      const cob = st.cobertura[cargo] || {};
+      const pedido = st.turnos.reduce((s, t) => s + (+cob[t.id] || 0), 0);
+      let media = 0;
+      for (const e of lista) {
+        const r = e.regime;
+        media += r === '12x36' ? 0.5 : r === 'segsex' ? 5 / 7 : 1 - (REGIMES[r] || REGIMES['6x1']).fpw / 7;
+      }
+      const ok = Math.floor(media) >= pedido;
+      const nota = pedido === 0 ? 'sem mínimo definido'
+        : ok ? `ok: em média ${media.toFixed(1).replace('.', ',')} em serviço por dia para ${pedido} pedidos`
+          : `difícil: em média ${media.toFixed(1).replace('.', ',')} em serviço por dia para ${pedido} pedidos; vai faltar gente em alguns dias`;
+      h += `<tr data-c="${esc(cargo)}"><td>${esc(cargo)}</td><td class="num">${lista.length}</td>
+        ${st.turnos.map((t) => `<td class="num"><input type="number" min="0" max="20" data-t="${t.id}" value="${+cob[t.id] || 0}"></td>`).join('')}
+        <td class="cobnote${ok || !pedido ? '' : ' ruim'}">${nota}</td></tr>`;
+    }
+    $('#cobTab').innerHTML = h + '</tbody>';
+  }
+
+  // ---------- eventos ----------
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    for (const s of ['escala', 'equipe', 'regras']) $(`#tab-${s}`).hidden = s !== b.dataset.tab;
+    if (b.dataset.tab === 'escala') renderGrade();
+  }));
+
+  $('#mes').addEventListener('change', (ev) => { if (ev.target.value) { st.mes = ev.target.value; salvar(); render(); } });
+  $('#gerar').addEventListener('click', () => {
+    const atual = st.escalas[st.mes];
+    if (atual && !confirm('Gerar de novo substitui a escala deste mês, inclusive as trocas feitas à mão. Continuar?')) return;
+    gerar(atual ? atual.seed : 1);
+  });
+  $('#variar').addEventListener('click', () => {
+    const atual = st.escalas[st.mes];
+    if (atual && !confirm('Gerar outra variação substitui a escala deste mês, inclusive as trocas feitas à mão. Continuar?')) return;
+    gerar((atual ? atual.seed : 1) + 1);
+  });
+  $('#gradeBox').addEventListener('click', (ev) => {
+    const td = ev.target.closest('td.c'); if (!td) return;
+    const esc_ = st.escalas[st.mes]; if (!esc_) return;
+    const { n } = infoMes(st.mes);
+    const id = td.dataset.e, d = +td.dataset.d;
+    if (!esc_.grade[id]) esc_.grade[id] = new Array(n).fill(null);
+    const ciclo = ['F', ...st.turnos.map((t) => t.id)];
+    const i = ciclo.indexOf(esc_.grade[id][d]);
+    esc_.grade[id][d] = ciclo[(i + (ev.shiftKey ? -1 : 1) + ciclo.length) % ciclo.length];
+    salvar(); renderGrade();
+  });
+
+  $('#equipeTab').addEventListener('input', (ev) => {
+    const tr = ev.target.closest('tr[data-i]'); if (!tr) return;
+    const e = st.equipe[+tr.dataset.i];
+    if (ev.target.dataset.t) {
+      const t = ev.target.dataset.t;
+      e.turnos = st.turnos.map((x) => x.id).filter((id) => (id === t ? ev.target.checked : (e.turnos || []).includes(id)));
+    } else if (ev.target.dataset.k) {
+      e[ev.target.dataset.k] = ev.target.value;
+      if (ev.target.dataset.k === 'regime') { if (e.regime !== '6x1' && e.regime !== '5x2') e.folgaFixa = ''; renderEquipe(); }
+    }
+    salvar();
+    if (ev.target.dataset.k === 'cargo') renderCobertura();
+  });
+  $('#equipeTab').addEventListener('change', (ev) => { if (ev.target.dataset.k === 'cargo') { renderEquipe(); renderCobertura(); } });
+  $('#equipeTab').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const i = +b.closest('tr').dataset.i;
+    if (b.dataset.a === 'del') { if (!confirm(`Remover ${st.equipe[i].nome}?`)) return; st.equipe.splice(i, 1); }
+    if (b.dataset.a === 'up' && i > 0) [st.equipe[i - 1], st.equipe[i]] = [st.equipe[i], st.equipe[i - 1]];
+    if (b.dataset.a === 'down' && i < st.equipe.length - 1) [st.equipe[i + 1], st.equipe[i]] = [st.equipe[i], st.equipe[i + 1]];
+    salvar(); renderEquipe(); renderCobertura();
+  });
+  $('#addFunc').addEventListener('click', () => {
+    const ult = st.equipe[st.equipe.length - 1];
+    st.equipe.push({ id: uid(), nome: `Funcionário ${st.equipe.length + 1}`, cargo: ult ? ult.cargo : 'Geral', regime: '6x1', turnos: st.turnos.map((t) => t.id), folgaFixa: '' });
+    salvar(); renderEquipe(); renderCobertura();
+    const ins = document.querySelectorAll('#equipeTab input[data-k="nome"]'); ins[ins.length - 1].select();
+  });
+
+  $('#turnosTab').addEventListener('input', (ev) => {
+    if (ev.target.dataset.folga) { st.folga[ev.target.dataset.folga] = ev.target.value; salvar(); renderLegenda(); return; }
+    const tr = ev.target.closest('tr[data-i]'); if (!tr || !ev.target.dataset.k) return;
+    st.turnos[+tr.dataset.i][ev.target.dataset.k] = ev.target.value;
+    salvar(); renderLegenda();
+  });
+  $('#turnosTab').addEventListener('change', () => { renderTurnos(); renderEquipe(); renderCobertura(); });
+  $('#turnosTab').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-a="del"]'); if (!b) return;
+    const t = st.turnos[+b.closest('tr').dataset.i];
+    if (!confirm(`Remover o turno ${t.rotulo}? Quem estiver nele nas escalas já geradas fica marcado para conferir.`)) return;
+    st.turnos = st.turnos.filter((x) => x !== t);
+    st.equipe.forEach((e) => (e.turnos = (e.turnos || []).filter((id) => id !== t.id)));
+    salvar(); render();
+  });
+  $('#addTurno').addEventListener('click', () => {
+    let k = st.turnos.length + 1; while (st.turnos.some((t) => t.id === `T${k}`)) k++;
+    st.turnos.push({ id: `T${k}`, rotulo: `T. ${k}`, ini: '08:00', fim: '17:00', cor: '#9b7bd4' });
+    salvar(); render();
+  });
+
+  $('#rDescanso').addEventListener('input', (ev) => { st.regras.descanso = +ev.target.value || 0; salvar(); });
+  $('#rDomingo').addEventListener('input', (ev) => { st.regras.domingo = Math.max(1, +ev.target.value || 1); salvar(); });
+  $('#rRodizio').addEventListener('change', (ev) => { st.regras.rodizio = +ev.target.value; salvar(); });
+  $('#cobTab').addEventListener('input', (ev) => {
+    const tr = ev.target.closest('tr[data-c]'); if (!tr || !ev.target.dataset.t) return;
+    const c = tr.dataset.c;
+    st.cobertura[c] = st.cobertura[c] || {};
+    st.cobertura[c][ev.target.dataset.t] = Math.max(0, +ev.target.value || 0);
+    salvar();
+  });
+  $('#cobTab').addEventListener('change', renderCobertura);
+
+  // ---------- arquivos ----------
+  function baixar(nome, conteudo, tipo) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+    a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function precisaEscala() {
+    const e = st.escalas[st.mes];
+    if (!e) alert('Gere a escala deste mês primeiro.');
+    return e;
+  }
+  $('#xls').addEventListener('click', () => {
+    const e = precisaEscala(); if (!e) return;
+    const { M, Y, n, dow } = infoMes(st.mes); const T = turnoPor();
+    const td = (txt, css = '') => `<td style="border:1px solid #bbb;text-align:center;${css}">${esc(txt)}</td>`;
+    let h = `<tr><td colspan="${n + 2}" style="font-size:14pt;font-weight:bold">Yacht Club São Vicente · Escala de ${MESES[M - 1]} de ${Y}</td></tr>`;
+    h += `<tr>${td('Funcionário', 'font-weight:bold;background:#e4ddcd')}${td('', 'background:#e4ddcd')}${dow.map((w) => td(DIAS[w], 'font-weight:bold;background:#e4ddcd')).join('')}</tr>`;
+    h += `<tr>${td('Nome', 'font-weight:bold;background:#f1ede4;text-align:left')}${td('Cargo', 'font-weight:bold;background:#f1ede4;text-align:left')}${Array.from({ length: n }, (_, d) => td(d + 1, 'font-weight:bold;background:#f1ede4')).join('')}</tr>`;
+    for (const f of ordenada()) {
+      const g = e.grade[f.id] || [];
+      h += `<tr>${td(f.nome, 'text-align:left')}${td(cargoDe(f), 'text-align:left')}`;
+      for (let d = 0; d < n; d++) { const c = g[d]; if (c == null) { h += td(''); continue; } const bg = cor(c, T); h += td(rotulo(c, T), `background:${bg};color:${contraste(bg)};font-weight:bold`); }
+      h += '</tr>';
+    }
+    h += `<tr></tr><tr><td colspan="${n + 2}">Legenda: ${esc(st.folga.rotulo)}${st.turnos.map((t) => ` · ${esc(t.rotulo)} ${esc(t.ini)}–${esc(t.fim)}`).join('')}</td></tr>`;
+    const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Escala ${MESES[M - 1]}</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table style="border-collapse:collapse;font-family:Calibri,Arial;font-size:10pt">${h}</table></body></html>`;
+    baixar(`escala-ycsv-${st.mes}.xls`, '﻿' + doc, 'application/vnd.ms-excel');
+  });
+  $('#csv').addEventListener('click', () => {
+    const e = precisaEscala(); if (!e) return;
+    const { n, dow } = infoMes(st.mes); const T = turnoPor();
+    const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    const linhas = [['Nome', 'Cargo', ...Array.from({ length: n }, (_, d) => `${d + 1} ${DIAS[dow[d]]}`)].map(q).join(';')];
+    for (const f of ordenada()) linhas.push([f.nome, cargoDe(f), ...Array.from({ length: n }, (_, d) => { const c = (e.grade[f.id] || [])[d]; return c == null ? '' : rotulo(c, T); })].map(q).join(';'));
+    baixar(`escala-ycsv-${st.mes}.csv`, '﻿' + linhas.join('\r\n'), 'text/csv;charset=utf-8');
+  });
+  $('#imprimir').addEventListener('click', () => { if (precisaEscala()) window.print(); });
+  $('#baixar').addEventListener('click', () => baixar(`escalas-ycsv-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(st, null, 2), 'application/json'));
+  $('#abrir').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d.equipe || !d.turnos) throw new Error('formato');
+      st = Object.assign(exemplo(), d); salvar(); render(); alert('Arquivo aberto.');
+    } catch (e) { alert('Não consegui ler este arquivo. Use um .json baixado por esta página.'); }
+    ev.target.value = '';
+  });
+  $('#reset').addEventListener('click', () => {
+    if (!confirm('Apagar a equipe, as regras e as escalas salvas neste navegador e voltar ao exemplo?')) return;
+    st = exemplo(); salvar(); render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

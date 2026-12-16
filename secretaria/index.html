@@ -69,6 +69,7 @@
     <div data-tela="painel" hidden>
       <nav class="pt-abas" role="tablist" aria-label="Seções">
         <button role="tab" data-aba="socios" aria-selected="true">Sócios</button>
+        <button role="tab" data-aba="financeiro" aria-selected="false">Financeiro</button>
         <button role="tab" data-aba="comunicados" aria-selected="false">Comunicados</button>
         <button role="tab" data-aba="equipe" aria-selected="false" data-so-admin hidden>Equipe</button>
         <button role="tab" data-aba="registro" aria-selected="false">Registro de atividades</button>
@@ -85,6 +86,21 @@
         <div class="pt-tabela"><table>
           <thead><tr><th>Matrícula</th><th>Nome</th><th>CPF</th><th>Categoria</th><th>Situação</th><th>Portal</th><th><span class="sr">Ações</span></th></tr></thead>
           <tbody data-lista></tbody>
+        </table></div>
+      </section>
+
+      <!-- Financeiro (espelho do Condomob, só leitura para o sócio) -->
+      <section data-painel="financeiro" hidden>
+        <div class="pt-barra">
+          <button class="btn btn--marinho" type="button" data-fin-condomob>Importar cobranças do Condomob</button>
+          <button class="btn btn--linha" type="button" data-fin-retorno>Ler retorno do banco</button>
+        </div>
+        <p class="pt-nota">O portal não emite boletos nem registra pagamentos por conta própria. Ele mostra ao sócio o que vem do Condomob e confirma pagamentos pelo retorno do banco (só leitura). Em caso de diferença, vale o Condomob.</p>
+        <div data-fin-resumo></div>
+        <h2 class="pt-h3">Últimas cargas</h2>
+        <div class="pt-tabela"><table>
+          <thead><tr><th>Quando</th><th>Origem</th><th>Arquivo</th><th>Registros</th><th>Observação</th></tr></thead>
+          <tbody data-fin-cargas></tbody>
         </table></div>
       </section>
 

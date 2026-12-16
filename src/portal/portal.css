@@ -162,3 +162,7 @@ body.pt { font-size: 17px; min-height: 100dvh; display: flex; flex-direction: co
 .pt-ft .wrap { display: grid; gap: 8px; padding-top: 28px; padding-bottom: 32px; }
 .pt-ft p { max-width: 90ch; }
 .pt-ft a { color: var(--ouro-claro); }
+
+/* Financeiro na secretaria */
+.pt-lista-fin { max-height: 260px; overflow: auto; margin: 10px 0 0; padding: 12px 12px 12px 30px; background: var(--gelo); font-size: 14px; line-height: 1.55; }
+.pt-lista-fin li + li { margin-top: 4px; }

@@ -135,6 +135,19 @@ Os formulários públicos atuais (Autentique) continuam valendo; dentro do porta
 
 **Carga inicial (16/12/2026):** 96 unidades do Condomob (89 regulares, 3 proponentes, 4 desligadas), 87 CPFs; unidade 999 (CNPJ) ignorada.
 
+**Financeiro (aba Financeiro da secretaria):**
+- *Cobranças do Condomob:* relatório "Cobranças Geradas por Período" (todas as cobranças), exportado em Excel. O arquivo sai como .xls, mas é .xlsx por dentro; o portal lê direto no navegador (`src/portal/xlsx.js`, sem dependência). CSV também serve.
+  - Liga cada cobrança ao sócio pela unidade (= matrícula); a chave é o número "Doc" do Condomob, então reenviar o mesmo relatório só atualiza.
+  - Liquidada → pago; Vencida e a vencer → aberto; Cancelada → cancelado. Status desconhecido aparece como problema e não entra.
+  - Confere a soma com o total do relatório e mostra a prévia antes de gravar. Unidade sem sócio no portal (com CNPJ, por exemplo) fica de fora.
+- *Retorno do banco:* arquivo CNAB 400 do Itaú (.RET), só leitura. Liga pelo nosso número.
+  - Liquidação (06, 08, 10) → pago, com data e valor pago (título + juros/multa − descontos).
+  - Outras ocorrências (baixa etc.) só ficam anotadas em `banco_ocorrencia`.
+  - Registro que não está nas cobranças importadas aparece na prévia e não é gravado.
+  - Pagamento confirmado pelo banco não volta para "aberto" se uma planilha mais antiga do Condomob chegar depois.
+- Cada carga fica em `financeiro_cargas` (quem, quando, arquivo) e no registro de atividades.
+- Código: `src/portal/financeiro.js` (leitura dos dois formatos) e a aba em `secretaria.js`.
+
 **Primeiro administrador:**
 - Abra `/secretaria/`, toque em "Primeiro acesso ou nova senha".
 - Use o e-mail convidado e o código de ativação passado na conversa.
@@ -145,5 +158,4 @@ Os formulários públicos atuais (Autentique) continuam valendo; dentro do porta
 2. protocolos;
 3. documentos (Storage privado);
 4. eventos e calendário;
-5. carga do financeiro (planilha do Condomob + retorno CNAB);
-6. LGPD (baixar os próprios dados).
+5. LGPD (baixar os próprios dados).

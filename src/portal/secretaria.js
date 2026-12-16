@@ -6,6 +6,8 @@ import '../styles/chrome.css';
 import './portal.css';
 import { cliente, acesso, esc, digitos, fmtCpf, fmtData, fmtDataHora, olhos, ocupado, SITUACAO } from './sb.js';
 import { lerCsv, normalizaSocio, CATEGORIAS, COLUNAS } from './importar.js';
+import { lerCobrancas, lerRetorno, PAGOU } from './financeiro.js';
+import { ehXlsx, lerXlsx } from './xlsx.js';
 
 const sb = cliente('ycsv-equipe');
 const $ = (s, r = document) => r.querySelector(s);
@@ -100,7 +102,7 @@ $$('[data-aba]').forEach((b) => b.addEventListener('click', () => aba(b.dataset.
 function aba(nome) {
   $$('[data-aba]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === nome)));
   $$('[data-painel]').forEach((p) => (p.hidden = p.dataset.painel !== nome));
-  ({ socios: carregaSocios, comunicados: carregaComunicados, equipe: carregaEquipe, registro: carregaRegistro })[nome]();
+  ({ socios: carregaSocios, financeiro: carregaFinanceiro, comunicados: carregaComunicados, equipe: carregaEquipe, registro: carregaRegistro })[nome]();
 }
 
 // ---------------------------------------------------------------- sócios
@@ -292,6 +294,190 @@ function importar() {
       $('[data-previa]', c).innerHTML = `<p class="pt-nota"><strong>${ok}</strong> sócios gravados.</p>${falhas.length ? `<ul class="pt-problemas">${falhas.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}`;
       e.target.disabled = true;
       carregaSocios();
+    });
+  });
+}
+
+// ---------------------------------------------------------------- financeiro (Condomob + retorno do banco)
+const ORIGEM = { condomob_planilha: 'Planilha do Condomob', retorno_bancario: 'Retorno do banco', condomob_api: 'Condomob (API)' };
+const real = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const partes = (lista, n = 150) => Array.from({ length: Math.ceil(lista.length / n) }, (_, i) => lista.slice(i * n, i * n + n));
+
+async function carregaFinanceiro() {
+  const [cargas, abertos] = await Promise.all([
+    sb.from('financeiro_cargas').select('criado_em, origem, arquivo_nome, registros, observacao').order('criado_em', { ascending: false }).limit(20),
+    sb.from('financeiro_lancamentos').select('valor, vencimento').eq('situacao', 'aberto'),
+  ]);
+  const hoje = new Date().toISOString().slice(0, 10);
+  const ab = abertos.data || [];
+  const venc = ab.filter((l) => l.vencimento < hoje);
+  $('[data-fin-resumo]').innerHTML = cargas.data?.length
+    ? `<p class="pt-nota"><strong>${ab.length}</strong> cobranças em aberto (${real(ab.reduce((t, l) => t + Number(l.valor), 0))}), das quais <strong>${venc.length}</strong> vencidas (${real(venc.reduce((t, l) => t + Number(l.valor), 0))}).</p>`
+    : '<p class="pt-vazio">Nenhuma carga ainda. Comece pelas cobranças do Condomob.</p>';
+  $('[data-fin-cargas]').innerHTML = (cargas.data || []).map((c) => `
+    <tr><td>${fmtDataHora(c.criado_em)}</td><td>${ORIGEM[c.origem] || esc(c.origem)}</td><td>${esc(c.arquivo_nome || '')}</td><td>${c.registros}</td><td>${esc(c.observacao || '')}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="pt-mudo">Nenhuma carga.</td></tr>';
+}
+
+$('[data-fin-condomob]').addEventListener('click', importarCobrancas);
+$('[data-fin-retorno]').addEventListener('click', lerRetornoBanco);
+
+function importarCobrancas() {
+  const c = abrir(`
+    <h2 class="pt-h2">Cobranças do Condomob</h2>
+    <p class="pt-nota">No Condomob, abra o relatório <strong>Cobranças Geradas por Período</strong> (todas as cobranças) e exporte em Excel. Envie o arquivo aqui como veio, .xls ou .xlsx; CSV também serve.</p>
+    <p class="pt-nota">Cada cobrança é ligada ao sócio pela unidade (matrícula) e atualizada pelo número Doc. Liquidada vira paga; vencida e a vencer ficam em aberto. Um pagamento já confirmado pelo retorno do banco não volta para aberto.</p>
+    <label class="pt-campo"><span>Arquivo</span><input type="file" accept=".xls,.xlsx,.csv" data-arquivo /></label>
+    <div data-previa></div>
+    <div class="pt-acoes"><button class="btn btn--marinho" type="button" data-enviar disabled>Importar</button><button class="btn btn--linha" type="button" data-fechar>Fechar</button></div>`);
+  let plano = null;
+  $('[data-arquivo]', c).addEventListener('change', async (e) => {
+    const arq = e.target.files[0];
+    plano = null;
+    $('[data-enviar]', c).disabled = true;
+    if (!arq) return;
+    const prev = $('[data-previa]', c);
+    prev.innerHTML = '<p class="pt-nota">Lendo…</p>';
+    try {
+      const buf = await arq.arrayBuffer();
+      let linhas;
+      if (ehXlsx(buf)) linhas = await lerXlsx(buf);
+      else {
+        let t = new TextDecoder('utf-8').decode(buf);
+        if (t.includes('�')) t = new TextDecoder('windows-1252').decode(buf);
+        if (/^\s*<|\u0000/.test(t.slice(0, 512)) || buf.byteLength > 8 && new Uint8Array(buf)[0] === 0xd0) {
+          throw new Error('Este arquivo está no formato antigo do Excel. Abra no Excel e salve como .xlsx ou CSV.');
+        }
+        const sep = (t.split('\n')[3] || t).split(';').length > (t.split('\n')[3] || t).split(',').length ? ';' : ',';
+        linhas = t.split(/\r?\n/).map((l) => l.split(sep).map((x) => x.replace(/^"|"$/g, '')));
+      }
+      const lido = lerCobrancas(linhas);
+      if (lido.erro) { prev.innerHTML = `<p class="pt-erro">${esc(lido.erro)}</p>`; return; }
+      const { data: ss, error } = await sb.from('socios').select('id, matricula');
+      if (error) throw new Error('Não consegui ler os sócios.');
+      const porMat = Object.fromEntries(ss.map((x) => [x.matricula, x.id]));
+      const semSocio = lido.itens.filter((i) => !porMat[i.unidade]);
+      const itens = lido.itens.filter((i) => porMat[i.unidade]);
+      const atuais = {};
+      for (const p of partes(itens.map((i) => i.doc))) {
+        const { data } = await sb.from('financeiro_lancamentos').select('doc, situacao, banco_em').in('doc', p);
+        (data || []).forEach((l) => { atuais[l.doc] = l; });
+      }
+      const mantidos = [];
+      const registros = itens.map((i) => {
+        const a = atuais[i.doc];
+        let situacao = i.situacao;
+        if (a?.situacao === 'pago' && a.banco_em && situacao === 'aberto') { situacao = 'pago'; mantidos.push(i); }
+        return {
+          socio_id: porMat[i.unidade], doc: i.doc, nosso_numero: i.nosso_numero, tipo: i.tipo, competencia: i.competencia,
+          descricao: i.descricao, vencimento: i.vencimento, valor: i.valor, situacao, status_condomob: i.status, atualizado_em: new Date().toISOString(),
+        };
+      });
+      const hoje = new Date().toISOString().slice(0, 10);
+      const ab = registros.filter((r) => r.situacao === 'aberto');
+      const venc = ab.filter((r) => r.vencimento < hoje);
+      const novos = registros.filter((r) => !atuais[r.doc]).length;
+      plano = { registros, arquivo: arq.name, periodo: lido.periodo, semSocio: semSocio.length };
+      const soma = lido.itens.reduce((t, i) => t + i.valor, 0);
+      prev.innerHTML = `
+        <p class="pt-nota">${lido.periodo ? `<strong>${esc(lido.periodo)}</strong> · ` : ''}${lido.itens.length} cobranças lidas, ${real(soma)}${lido.total != null ? (Math.abs(lido.total - soma) < 0.01 ? ' (confere com o total do relatório)' : ` <strong>(o relatório diz ${real(lido.total)})</strong>`) : ''}.</p>
+        <p class="pt-nota"><strong>${registros.length}</strong> prontas: ${novos} novas e ${registros.length - novos} atualizadas · ${registros.length - ab.length} pagas · ${ab.length} em aberto, ${venc.length} vencidas (${real(venc.reduce((t, r) => t + r.valor, 0))}).</p>
+        ${semSocio.length ? `<p class="pt-nota">${semSocio.length} sem sócio no portal (ficam de fora): ${semSocio.slice(0, 10).map((i) => `unidade ${esc(i.unidade)} (${esc(i.pagador)})`).join(', ')}${semSocio.length > 10 ? '…' : ''}.</p>` : ''}
+        ${mantidos.length ? `<p class="pt-nota">${mantidos.length} continuam pagas porque o banco já confirmou o pagamento, embora o Condomob ainda as mostre em aberto: ${mantidos.slice(0, 10).map((i) => `unidade ${esc(i.unidade)} Doc ${esc(i.doc)}`).join(', ')}.</p>` : ''}
+        ${lido.erros.length ? `<ul class="pt-problemas">${lido.erros.slice(0, 50).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}`;
+      $('[data-enviar]', c).disabled = !registros.length;
+    } catch (err) {
+      prev.innerHTML = `<p class="pt-erro">${esc(err.message || 'Não consegui ler o arquivo.')}</p>`;
+    }
+  });
+  $('[data-enviar]', c).addEventListener('click', async (e) => {
+    if (!plano) return;
+    await ocupado(e.target, async () => {
+      const prev = $('[data-previa]', c);
+      const { data: carga, error } = await sb.from('financeiro_cargas').insert({
+        origem: 'condomob_planilha', arquivo_nome: plano.arquivo, registros: plano.registros.length, criado_por: eu.user_id,
+        observacao: plano.periodo || null, detalhe: { sem_socio: plano.semSocio },
+      }).select('id').single();
+      if (error) { prev.innerHTML = `<p class="pt-erro">Não foi possível registrar a carga.</p>`; return; }
+      let ok = 0;
+      const falhas = [];
+      for (const p of partes(plano.registros)) {
+        const lote = p.map((r) => ({ ...r, carga_id: carga.id }));
+        const r = await sb.from('financeiro_lancamentos').upsert(lote, { onConflict: 'doc' });
+        if (!r.error) { ok += lote.length; continue; }
+        for (const l of lote) {
+          const r1 = await sb.from('financeiro_lancamentos').upsert(l, { onConflict: 'doc' });
+          if (r1.error) falhas.push(`Doc ${l.doc}: não gravou (${r1.error.message}).`); else ok++;
+        }
+      }
+      await sb.rpc('registrar', { p_acao: 'importacao_financeiro', p_detalhe: { carga: carga.id, gravados: ok, falhas: falhas.length } });
+      prev.innerHTML = `<p class="pt-nota"><strong>${ok}</strong> cobranças gravadas. Os sócios já veem a situação no portal.</p>${falhas.length ? `<ul class="pt-problemas">${falhas.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}`;
+      e.target.disabled = true;
+      plano = null;
+      carregaFinanceiro();
+    });
+  });
+}
+
+function lerRetornoBanco() {
+  const c = abrir(`
+    <h2 class="pt-h2">Retorno do banco</h2>
+    <p class="pt-nota">Envie o arquivo de retorno da cobrança do Itaú (CNAB 400, extensão .RET). O portal só lê: marca como paga a cobrança liquidada, com data e valor, e anota baixas. Não envia nada ao banco nem ao Condomob.</p>
+    <label class="pt-campo"><span>Arquivo de retorno</span><input type="file" accept=".ret,.RET,.txt" data-arquivo /></label>
+    <div data-previa></div>
+    <div class="pt-acoes"><button class="btn btn--marinho" type="button" data-enviar disabled>Confirmar</button><button class="btn btn--linha" type="button" data-fechar>Fechar</button></div>`);
+  let plano = null;
+  $('[data-arquivo]', c).addEventListener('change', async (e) => {
+    const arq = e.target.files[0];
+    plano = null;
+    $('[data-enviar]', c).disabled = true;
+    if (!arq) return;
+    const prev = $('[data-previa]', c);
+    const lido = lerRetorno(new TextDecoder('windows-1252').decode(await arq.arrayBuffer()));
+    if (lido.erro) { prev.innerHTML = `<p class="pt-erro">${esc(lido.erro)}</p>`; return; }
+    const achados = {};
+    for (const p of partes(lido.registros.map((r) => r.nosso_numero))) {
+      const { data } = await sb.from('financeiro_lancamentos').select('id, nosso_numero, situacao, descricao, valor, socios(matricula, nome)').in('nosso_numero', p);
+      (data || []).forEach((l) => { achados[l.nosso_numero] = l; });
+    }
+    const usar = lido.registros.filter((r) => achados[r.nosso_numero]);
+    const fora = lido.registros.filter((r) => !achados[r.nosso_numero]);
+    const pagos = usar.filter((r) => PAGOU.has(r.ocorrencia));
+    plano = { usar, achados, arquivo: arq.name, data: lido.data, fora: fora.length };
+    const li = (r) => {
+      const l = achados[r.nosso_numero];
+      return `<li><strong>${esc(r.nome_ocorrencia)}</strong> · nosso número ${esc(r.nosso_numero)} · ${l ? `unidade ${esc(l.socios?.matricula)} ${esc(l.socios?.nome)}` : esc(r.nome)} · ${real(r.valor)}${r.pago != null ? ` · pago ${real(r.pago)} em ${fmtData(r.data)}` : ''}</li>`;
+    };
+    prev.innerHTML = `
+      <p class="pt-nota">${lido.banco}, arquivo de ${fmtData(lido.data)}: ${lido.registros.length} registros · <strong>${pagos.length}</strong> pagamentos a confirmar · ${usar.length - pagos.length} outras ocorrências.</p>
+      ${usar.length ? `<ul class="pt-lista-fin">${usar.map(li).join('')}</ul>` : ''}
+      ${fora.length ? `<p class="pt-nota">${fora.length} não estão nas cobranças importadas do Condomob e ficam de fora:</p><ul class="pt-lista-fin pt-mudo">${fora.map(li).join('')}</ul>` : ''}
+      ${lido.erros.length ? `<ul class="pt-problemas">${lido.erros.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+    $('[data-enviar]', c).disabled = !usar.length;
+  });
+  $('[data-enviar]', c).addEventListener('click', async (e) => {
+    if (!plano) return;
+    await ocupado(e.target, async () => {
+      const prev = $('[data-previa]', c);
+      const { data: carga, error } = await sb.from('financeiro_cargas').insert({
+        origem: 'retorno_bancario', arquivo_nome: plano.arquivo, registros: plano.usar.length, criado_por: eu.user_id,
+        observacao: `Itaú, ${fmtData(plano.data)}`, detalhe: { fora: plano.fora },
+      }).select('id').single();
+      if (error) { prev.innerHTML = '<p class="pt-erro">Não foi possível registrar a carga.</p>'; return; }
+      let ok = 0;
+      const falhas = [];
+      for (const r of plano.usar) {
+        const l = plano.achados[r.nosso_numero];
+        const mud = { banco_ocorrencia: `${r.ocorrencia} ${r.nome_ocorrencia}`, banco_em: r.data, carga_id: carga.id, atualizado_em: new Date().toISOString() };
+        if (PAGOU.has(r.ocorrencia)) Object.assign(mud, { situacao: 'pago', pago_em: r.data, valor_pago: r.pago });
+        const { error: er } = await sb.from('financeiro_lancamentos').update(mud).eq('id', l.id);
+        if (er) falhas.push(`Nosso número ${r.nosso_numero}: não gravou.`); else ok++;
+      }
+      await sb.rpc('registrar', { p_acao: 'retorno_bancario', p_detalhe: { carga: carga.id, gravados: ok, falhas: falhas.length } });
+      prev.innerHTML = `<p class="pt-nota"><strong>${ok}</strong> registros conferidos e gravados.</p>${falhas.length ? `<ul class="pt-problemas">${falhas.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}`;
+      e.target.disabled = true;
+      plano = null;
+      carregaFinanceiro();
     });
   });
 }

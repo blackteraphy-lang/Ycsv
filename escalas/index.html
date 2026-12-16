@@ -67,11 +67,11 @@
   .grade .cargo { left: 150px; min-width: 150px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; color: var(--tinta-2); box-shadow: 1px 0 #e6e1d7; line-height: 1.15; font-size: 11px; }
   .grade thead .nome, .grade thead .cargo { background: #f1ede4; z-index: 2; }
   .grade tr.grupo td { border-top: 2px solid #cfc8b8; }
-  .grade td.c { height: 26px; min-width: 33px; cursor: pointer; font-weight: 600; user-select: none; position: relative; }
+  .grade td.c { height: 26px; min-width: 33px; padding: 0 2px; cursor: pointer; font-weight: 600; user-select: none; position: relative; }
   .grade td.c:hover { outline: 2px solid var(--abismo); outline-offset: -2px; }
   .grade td.c.erro::after { content: ""; position: absolute; inset: 1px; border: 2px dashed #fff; outline: 2px solid var(--alerta); outline-offset: -1px; pointer-events: none; }
   .grade td.c.vazia { background: repeating-linear-gradient(45deg, #fafafa 0 4px, #eee 4px 8px); }
-  .grade .res { min-width: 30px; padding: 4px 4px; color: var(--tinta-2); background: #faf8f3; }
+  .grade .res { min-width: 30px; white-space: nowrap; padding: 4px 4px; color: var(--tinta-2); background: #faf8f3; }
   .grade thead .res { background: #f1ede4; }
   .grade tfoot td { padding: 3px 2px; color: var(--tinta-2); background: #faf8f3; }
   .grade tfoot td.falta { color: var(--alerta); font-weight: 700; background: #fdecec; }
@@ -141,7 +141,7 @@
     <div class="legenda" id="legenda"></div>
     <div class="printhead" id="printhead"></div>
     <div id="gradeBox"></div>
-    <p class="hint noprint" style="margin-top:10px">Clique numa célula para trocar (Folga → T. 1 → T. 2 → …); com <kbd>Shift</kbd> volta. A conferência abaixo é refeita a cada troca. Células com contorno vermelho têm algum problema.</p>
+    <p class="hint noprint" style="margin-top:10px">Clique numa célula para trocar (Folga → próximo turno → …); com <kbd>Shift</kbd> volta. A conferência abaixo é refeita a cada troca. Células com contorno vermelho têm algum problema.</p>
     <div class="alertas" id="alertas"></div>
   </section>
 
@@ -210,7 +210,7 @@
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const REGIMES = {
     '6x1': { nome: '6×1 (1 folga por semana)', fpw: 1, max: 6 },
-    '5x2': { nome: '5×2 (2 folgas por semana)', fpw: 2, max: 5 },
+    '5x2': { nome: '5×2 (2 folgas por semana)', fpw: 2, max: 6 },
     '12x36': { nome: '12×36 (dia sim, dia não)', max: 1 },
     'segsex': { nome: 'Seg. a sex. (folga sáb. e dom.)', max: 5 },
   };
@@ -256,6 +256,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const min = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
   const dur = (t) => ((min(t.fim) - min(t.ini) + 1440) % 1440) || 1440;
+  const trabalhado = (t) => Math.max(0, dur(t) - (+t.pausa || 0)); // horas de trabalho, sem o intervalo
   const turnoPor = () => Object.fromEntries(st.turnos.map((t) => [t.id, t]));
   function mulberry32(a) {
     return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -287,6 +288,7 @@
     const A = T[a], B = T[b]; if (!A || !B) return 99;
     return (1440 + min(B.ini) - (min(A.ini) + dur(A))) / 60;
   }
+  const fmtH = (m) => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
   const rotulo = (c, T) => (c === 'F' ? st.folga.rotulo : (T[c] ? T[c].rotulo : '?'));
   const cor = (c, T) => (c === 'F' ? st.folga.cor : (T[c] ? T[c].cor : '#cccccc'));
 
@@ -294,7 +296,7 @@
   // gera muitas tentativas e fica com a que tem menos problemas
   function gerar(seed) {
     const { n } = infoMes(st.mes);
-    const PESO = { cobertura: 3, descanso: 6, seguidos: 6, domingo: 2, turno: 6 };
+    const PESO = { cobertura: 3, descanso: 6, seguidos: 6, domingo: 2, turno: 6, semana: 3 };
     let melhor = null, nota = Infinity;
     for (let k = 0; k < 300; k++) {
       const grade = tentativa(mulberry32(seed * 7919 + n + k * 104729));
@@ -365,6 +367,15 @@
         ordem.forEach(([e], k) => { if (k < quer) { domPlan.add(`${e.id}:${d}`); ds[e.id] = 0; } else ds[e.id]++; });
       }
     }
+
+    // semanas de segunda a domingo: cada pessoa tem a cota de folgas do regime em cada semana
+    // (a folga de domingo conta na cota: quem folga no domingo tem uma folga a menos no meio da semana)
+    const semIni = (d) => d - ((dow[d] + 6) % 7);
+    const semFim = (d) => Math.min(n - 1, semIni(d) + 6);
+    const cota = (e, d) => { const r = REGIMES[e.regime]; const a = Math.max(0, semIni(d)), b = semFim(d); return Math.round(r.fpw * (b - a + 1) / 7); };
+    const offSem = (e, d) => { let c = 0; for (let x = Math.max(0, semIni(d)); x < d; x++) if (grade[e.id][x] === 'F') c++; return c; };
+    const domNaSemana = (e, d) => { const f = semFim(d); return dow[f] === 0 && f >= d && domPlan.has(`${e.id}:${f}`); };
+    const diasUteisAte = (d) => { let c = 0; for (let x = d; x <= semFim(d); x++) if (dow[x] !== 0) c++; return c; };
 
     // turnos de quem trabalha no dia d (roda logo depois das folgas do mesmo dia)
     const desc = +R.descanso || 0;
@@ -470,9 +481,14 @@
           const forcados = flex.filter((e) => prazo.get(e) <= d && (domProx.get(e) === null || domProx.get(e) === d));
           const domObrig = dom ? flex.filter((e) => domPlan.has(`${e.id}:${d}`)) : [];
           const urgentes = flex.filter((e) => prazo.get(e) - d === 1 && domProx.get(e) === null);
-          const obrig = new Set([...forcados, ...domObrig, ...urgentes]);
+          // folgas que ainda faltam na semana (fora o domingo planejado) e dias úteis que sobram para elas
+          const falta = new Map();
+          for (const e of flex) falta.set(e, cota(e, d) - offSem(e, d) - (domNaSemana(e, d) && !dom ? 1 : 0));
+          const uteis = diasUteisAte(d);
+          const semanais = dom ? [] : flex.filter((e) => falta.get(e) > 0 && falta.get(e) >= uteis);
+          const obrig = new Set([...forcados, ...domObrig, ...urgentes, ...semanais]);
           let alvo = 0;
-          for (const e of flex) alvo += reg(e).fpw / 7 * (d + 1) - I[e.id].off;
+          if (!dom) for (const e of flex) alvo += Math.max(0, falta.get(e)) / Math.max(1, uteis);
           alvo = Math.round(alvo);
           const precisa = Math.max(0, minTot - fixosTrabalham);
           const teto = Math.max(0, flex.length - precisa);
@@ -483,9 +499,12 @@
             const x = I[e.id], r = reg(e);
             if (forcados.includes(e)) return 1e6;
             if (dom) return domPlan.has(`${e.id}:${d}`) ? 1e5 : -1e3 + rnd();
-            let s = r.fpw / 7 * (d + 1) - x.off;            // folga “devida”
+            if (semanais.includes(e)) return 5e4 + rnd();
+            if (urgentes.includes(e)) return 4e4 + rnd();
+            const f = falta.get(e);
+            if (f <= 0) return -1e4 + rnd();                  // já tirou as folgas da semana
+            let s = f / Math.max(1, uteis) * 3;               // folga “devida” na semana
             s -= (prazo.get(e) - d) * 0.5;                    // prazo mais curto primeiro
-            if (domProx.get(e) !== null) s -= 3;              // já tem domingo de folga logo ali
             if (d > 0 && grade[e.id][d - 1] === 'F' && r.fpw === 1) s -= 0.8; // evita duas folgas seguidas no 6×1
             // prefere dar folga a quem está num turno com gente sobrando
             const ontem = d > 0 ? grade[e.id][d - 1] : null;
@@ -533,6 +552,13 @@
     for (const e of st.equipe) {
       const g = esc.grade[e.id]; if (!g) continue;
       const reg = REGIMES[e.regime] || REGIMES['6x1'];
+      // folgas por semana (segunda a domingo, só semanas inteiras dentro do mês)
+      if (reg.fpw) for (let a = 0; a + 6 < n; a++) {
+        if (dow[a] !== 1) continue;
+        let c = 0; for (let x = a; x <= a + 6; x++) if (g[x] === 'F') c++;
+        // no 6×1 uma folga extra na semana é aceita: é ela que permite girar o domingo sem passar de 6 dias seguidos
+        if (c < reg.fpw || (c > reg.fpw && reg.fpw >= 2)) { problemas.push('semana', `${e.nome}: semana de ${String(a + 1).padStart(2, '0')} a ${String(a + 7).padStart(2, '0')} com ${c} folga${c === 1 ? '' : 's'} (${reg.nome.split(' ')[0]} pede ${reg.fpw}).`); if (c > reg.fpw) for (let x = a; x <= a + 6; x++) if (g[x] === 'F') cel.add(`${e.id}:${x}`); }
+      }
       let seguidos = 0, domSem = 0;
       for (let d = 0; d < n; d++) {
         const c = g[d];
@@ -609,14 +635,15 @@
         if (c == null) { h += `<td class="c vazia" data-e="${e.id}" data-d="${d}"></td>`; continue; }
         if (c in cont) cont[c]++;
         if (c === 'F' && dow[d] === 0) dom++;
-        if (T[c]) min_ += dur(T[c]);
+        if (T[c]) min_ += trabalhado(T[c]);
         const bg = cor(c, T);
         h += `<td class="c${cel.has(`${e.id}:${d}`) ? ' erro' : ''}" data-e="${e.id}" data-d="${d}" style="background:${esc(bg)};color:${contraste(bg)}">${esc(rotulo(c, T))}</td>`;
       }
-      h += `<td class="res">${cont.F}</td>${st.turnos.map((t) => `<td class="res">${cont[t.id]}</td>`).join('')}<td class="res">${Math.round(min_ / 60)}</td><td class="res">${dom}</td></tr>`;
+      h += `<td class="res">${cont.F}</td>${st.turnos.map((t) => `<td class="res">${cont[t.id]}</td>`).join('')}<td class="res">${fmtH(min_)}</td><td class="res">${dom}</td></tr>`;
     }
     h += '</tbody><tfoot>';
-    for (const t of st.turnos) {
+    const usados = new Set(Object.values(esc_.grade).flat());
+    for (const t of st.turnos.filter((x) => usados.has(x.id))) {
       h += `<tr><td class="nome" colspan="2">Em serviço no ${esc(t.rotulo)}</td>`;
       for (let d = 0; d < n; d++) {
         const c = st.equipe.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length;
@@ -663,14 +690,15 @@
   }
 
   function renderTurnos() {
-    let h = `<thead><tr><th>Código</th><th>Nome na escala</th><th>Início</th><th>Fim</th><th class="num">Horas</th><th>Cor</th><th></th></tr></thead><tbody>`;
-    h += `<tr><td>F</td><td><input type="text" data-folga="rotulo" value="${esc(st.folga.rotulo)}" style="width:90px"></td><td colspan="3" class="cobnote">folga</td><td><input type="color" data-folga="cor" value="${esc(st.folga.cor)}"></td><td></td></tr>`;
+    let h = `<thead><tr><th>Código</th><th>Nome na escala</th><th>Início</th><th>Fim</th><th class="num">Intervalo (min)</th><th class="num">Horas</th><th>Cor</th><th></th></tr></thead><tbody>`;
+    h += `<tr><td>F</td><td><input type="text" data-folga="rotulo" value="${esc(st.folga.rotulo)}" style="width:90px"></td><td colspan="4" class="cobnote">folga</td><td><input type="color" data-folga="cor" value="${esc(st.folga.cor)}"></td><td></td></tr>`;
     st.turnos.forEach((t, i) => {
       h += `<tr data-i="${i}"><td>${esc(t.id)}</td>
         <td><input type="text" data-k="rotulo" value="${esc(t.rotulo)}" style="width:90px"></td>
         <td><input type="time" data-k="ini" value="${esc(t.ini)}"></td>
         <td><input type="time" data-k="fim" value="${esc(t.fim)}"></td>
-        <td class="num">${(dur(t) / 60).toString().replace('.', ',')}</td>
+        <td class="num"><input type="number" data-k="pausa" min="0" max="240" step="5" value="${+t.pausa || 0}"></td>
+        <td class="num">${fmtH(trabalhado(t))}</td>
         <td><input type="color" data-k="cor" value="${esc(t.cor)}"></td>
         <td>${st.turnos.length > 1 ? '<button class="btn small danger" data-a="del">Remover</button>' : ''}</td></tr>`;
     });

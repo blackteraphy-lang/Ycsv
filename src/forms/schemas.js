@@ -22,8 +22,8 @@ const TIPOS_BARCO = ['Lancha', 'Veleiro', 'Jet ski', 'Bote', 'Caiaque', 'Outro']
 const endereco = (p = '', req = true) => [
   { name: `${p}endereco`, label: 'Endereço (rua, número, complemento)', type: 'text', required: req, w: 12 },
   { name: `${p}bairro`, label: 'Bairro', type: 'text', required: req, w: 4 },
-  { name: `${p}cidade`, label: 'Cidade', type: 'text', required: req, w: 4 },
-  { name: `${p}uf`, label: 'UF', type: 'uf', options: UFS.map((u) => ({ v: u, t: u })), required: req, w: 1 },
+  { name: `${p}cidade`, label: 'Cidade', type: 'text', required: req, w: 3 },
+  { name: `${p}uf`, label: 'UF', type: 'uf', options: UFS.map((u) => ({ v: u, t: u })), required: req, w: 2 },
   { name: `${p}cep`, label: 'CEP', type: 'cep', required: req, w: 3 },
 ];
 

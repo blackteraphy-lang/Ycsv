@@ -1,5 +1,15 @@
 import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+
+// Cabeçalho e rodapé comuns: <!--cabecalho--> e <!--rodape--> em cada página.
+const partials = () => ({
+  name: 'partials',
+  transformIndexHtml(html) {
+    const ler = (n) => readFileSync(resolve(import.meta.dirname, `src/partials/${n}.html`), 'utf8');
+    return html.replace('<!--cabecalho-->', ler('cabecalho')).replace('<!--rodape-->', ler('rodape'));
+  },
+});
 
 // Várias páginas: o site e os formulários do sócio.
 // No `npm run dev`, /api/assinatura roda aqui mesmo (na Vercel é uma função).
@@ -30,7 +40,7 @@ const apiLocal = (env) => ({
 });
 
 export default defineConfig(({ mode }) => ({
-  plugins: [apiLocal(loadEnv(mode, process.cwd(), ''))],
+  plugins: [partials(), apiLocal(loadEnv(mode, process.cwd(), ''))],
   build: {
     rollupOptions: {
       input: {

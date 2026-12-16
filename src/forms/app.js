@@ -3,9 +3,12 @@
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource-variable/figtree/index.css';
 import '../styles/tokens.css';
+import '../styles/chrome.css';
 import './forms.css';
+import { chrome } from '../chrome.js';
 import { FORMS, validar, visivel, soDigitos } from './schemas.js';
 
+chrome();
 const main = document.querySelector('[data-form]');
 const form = main && FORMS[main.dataset.form];
 

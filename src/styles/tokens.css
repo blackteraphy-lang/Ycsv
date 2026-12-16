@@ -1,31 +1,30 @@
+/* Yacht Club São Vicente: azul-marinho, branco e dourado. */
 :root {
-  --abismo: #04202c;
-  --abismo-2: #071c24;
-  --verde-mar: #1d5e66;
-  --turquesa: #2fb3b8;
-  --turquesa-escura: #1f8f95;
-  --areia: #efe6d6;
-  --cal: #f7f5f0;
-  --tinta: #0b2129;
-  --tinta-2: #4d5f64;
-  --sol: #e8742c;
+  --marinho: #0c2340;
+  --marinho-2: #15325a;
+  --marinho-3: #1f4675;
+  --ouro: #b8935a;
+  --ouro-escuro: #8a6a36; /* dourado sobre fundo claro (contraste) */
+  --ouro-claro: #e3cfa6;
+  --branco: #ffffff;
+  --gelo: #f6f4ef;
+  --areia: #ece6da;
+  --tinta: #16202e;
+  --tinta-2: #556070;
+  --linha: rgba(22, 32, 46, 0.14);
+  --erro: #b3261e;
 
-  /* interpolados pelo scroll (tone.js) */
-  --bg: var(--abismo);
-  --fg: var(--cal);
+  --f-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --f-sans: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --f-script: 'Monsieur La Doulaise', cursive;
-  --f-serif: 'Instrument Serif', Georgia, serif;
-  --f-sans: 'Figtree Variable', system-ui, sans-serif;
-
-  --gutter: clamp(20px, 3.4vw, 56px);
-  --nav-h: 96px;
+  --gutter: clamp(20px, 4vw, 64px);
+  --max: 1200px;
+  --nav-h: 84px;
 
   --e-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --e-in: cubic-bezier(0.7, 0, 0.84, 0);
   --e-inout: cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-@media (max-width: 759px) {
-  :root { --nav-h: 72px; }
+@media (max-width: 899px) {
+  :root { --nav-h: 68px; }
 }

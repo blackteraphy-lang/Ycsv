@@ -2,279 +2,199 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Yacht Club São Vicente · das 7h às 22h na baía</title>
-  <meta name="description" content="Yacht Club São Vicente: pontões, garagem náutica, piscinas, quadras e restaurante na beira d’água, no Japuí. Desde 1962." />
-  <meta name="theme-color" content="#04202c" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Yacht Club São Vicente · Clube náutico no Japuí desde 1962</title>
+  <meta name="description" content="Clube náutico à beira da baía de São Vicente desde 1962: pontões, garagem náutica, abastecimento, piscinas, restaurante, quadras e lazer para a família. Av. Tupiniquins, 1200, Japuí." />
+  <meta name="theme-color" content="#0c2340" />
+  <meta property="og:title" content="Yacht Club São Vicente" />
+  <meta property="og:description" content="Clube náutico à beira da baía de São Vicente desde 1962." />
+  <meta property="og:image" content="/img/clube/marina.webp" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preload" href="/img/hero.webp" as="image" />
-  <!-- crítico da abertura: inline para o hero não piscar antes da escotilha -->
-  <style>
-    html.intro-on .day__stage { clip-path: circle(0px at 50% 50%); }
-    html.intro-on:not(.intro-reveal) .day__copy, html.intro-on .where { visibility: hidden; }
-    .intro { display: none; }
-    html.intro-on .intro { display: block; }
-    html.intro-on body { overflow: hidden; }
-  </style>
-  <script>
-    (function () {
-      var r = document.documentElement;
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('intro-on');
-      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    })();
-  </script>
+  <link rel="preload" href="/img/clube/marina.webp" as="image" />
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <div class="cursor" aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"></span></div>
+  <!--cabecalho-->
 
-  <!-- ===== NAV ===== -->
-  <header class="nav" data-tone="dark">
-    <a class="nav__brand" href="#top" aria-label="Yacht Club São Vicente, início">
-      <span class="nav__mark" aria-hidden="true"><!--marca: Ponte Pênsil--><svg viewBox="0 0 40 22" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 16h38"/><path d="M12 3v14M28 3v14"/><path d="M1 11.5C6 9.5 10 6 12 3c3 6.5 13 6.5 16 0 2 3 6 6.5 11 8.5"/><path d="M16 7.6V16M20 8.4V16M24 7.6V16M5 9.8V16M8.5 7.4V16M31.5 7.4V16M35 9.8V16" opacity=".55"/><path d="M3 19.5c3-.9 5-.9 8 0s5 .9 8 0 5-.9 8 0 5 .9 8 0" opacity=".4"/></svg></span>
-      <span class="nav__word">YCSV</span>
-    </a>
-    <nav class="nav__links" aria-label="Seções">
-      <a href="#dia" data-nav="dia">O dia</a>
-      <a href="#barco" data-nav="barco">A garagem</a>
-      <a href="#roteiros" data-nav="roteiros">Roteiros</a>
-      <a href="#diaria" data-nav="diaria">O clube</a>
-    </nav>
-    <a class="nav__cta btn-line" href="#reserva">Associe-se</a>
-  </header>
-
-  <main id="top">
-    <!-- ===== ABERTURA + O DIA ===== -->
-    <section class="day" id="dia" data-tone="dark" aria-label="Um dia no clube">
-      <div class="day__stage">
-        <img class="day__still" src="/img/hero.webp" alt="" width="1920" height="1080" fetchpriority="high" />
-        <canvas class="day__canvas" aria-hidden="true"></canvas>
-        <div class="day__shade" aria-hidden="true"></div>
-      </div>
-
-      <div class="port" aria-hidden="true">
-        <svg viewBox="0 0 300 300">
-          <circle class="port__track" cx="150" cy="150" r="140" />
-          <circle class="port__arc" cx="150" cy="150" r="140" />
-          <g class="port__ticks"></g>
-        </svg>
-      </div>
-
-      <div class="intro" aria-hidden="true">
-        <p class="intro__word">YCSV</p>
-        <p class="intro__coord">SÃO VICENTE · 23°58′ S 46°24′ W</p>
-      </div>
-
-      <div class="day__copy">
-        <div class="hero">
-          <h1 class="duo"><span class="s">das 7h</span> <span class="r">às 22h na baía</span></h1>
-          <p class="hero__p" data-lines>Pontões, garagem náutica, piscina e restaurante<br />na beira d’água do Japuí, desde 1962.<br />O roteiro é o dia.</p>
+  <main id="conteudo">
+    <!-- ===== ABERTURA ===== -->
+    <section class="hero">
+      <img class="hero__img" src="/img/clube/marina.webp" alt="Pontões do clube com lanchas atracadas na baía de São Vicente" width="1503" height="523" fetchpriority="high" />
+      <div class="hero__veu" aria-hidden="true"></div>
+      <div class="wrap hero__c">
+        <p class="eyebrow eyebrow--claro" data-in>Clube náutico · São Vicente</p>
+        <h1 class="hero__t" data-in>Um clube à beira da baía, desde 1962.</h1>
+        <p class="hero__p" data-in>Pontões, garagem náutica e abastecimento para a sua embarcação. Piscinas, restaurante, quadras e lazer para toda a família, no Japuí.</p>
+        <div class="hero__a" data-in>
+          <a class="btn btn--ouro" href="https://wa.me/5513974066058?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20uma%20visita%20ao%20Yacht%20Club%20S%C3%A3o%20Vicente." target="_blank" rel="noopener">Agendar uma visita</a>
+          <a class="btn btn--claro" href="/formularios/">Área do sócio</a>
         </div>
-        <article class="hour">
-          <h2 class="duo"><span class="s">às 7h,</span> <span class="r">café a bordo…</span></h2>
-          <p class="hour__p" data-lines>Barco abastecido no píer do clube e a baía ainda parada. Saída antes do vento.</p>
-        </article>
-        <article class="hour">
-          <h2 class="duo"><span class="s">às 11h,</span> <span class="r">mergulho na ilha…</span></h2>
-          <p class="hour__p" data-lines>Âncora na Ilha das Palmas, água clara até o fundo. Máscara, nadadeira e ninguém com pressa.</p>
-        </article>
-        <article class="hour">
-          <h2 class="duo"><span class="s">às 18h,</span> <span class="r">o sol atrás da popa…</span></h2>
-          <p class="hour__p" data-lines>Volta devagar pela baía, a Ilha Porchat virando silhueta e a Ponte Pênsil acendendo.</p>
-        </article>
-        <article class="hour">
-          <h2 class="duo"><span class="s">às 22h,</span> <span class="r">de volta ao pontão.</span></h2>
-          <p class="hour__p" data-lines>Barco na garagem náutica, mesa no restaurante e o clube aceso na beira d’água.</p>
-        </article>
-      </div>
-
-      <ul class="where label" aria-label="Onde">
-        <li data-lines>Baía de São Vicente · 23°59′ S 46°23′ W</li>
-        <li data-lines>Ilha das Palmas · 24°00′ S 46°19′ W</li>
-        <li data-lines>Ilha Porchat · 23°58′ S 46°22′ W</li>
-        <li data-lines>Japuí, São Vicente · 23°58′ S 46°24′ W</li>
-      </ul>
-
-      <p class="day__caption label" data-lines>07:00 → 22:00 · quinze horas no clube</p>
-
-      <div class="hud">
-        <div class="hud__track">
-          <ol class="hud__ticks label">
-            <li>07</li><li>11</li><li>18</li><li>22</li>
-          </ol>
-          <span class="hud__fill"></span>
-        </div>
-        <div class="hud__hint label"><span class="hud__drop" aria-hidden="true"><i></i></span>Scroll para navegar</div>
-        <div class="hud__clock" role="timer" aria-label="Hora no clube"></div>
       </div>
     </section>
 
-    <div class="tone">
-      <!-- ===== O BARCO ===== -->
-      <section class="boat" id="barco" data-tone="dark" aria-label="A garagem náutica">
-        <div class="boat__pin">
-          <header class="boat__head">
-            <h2 class="duo boat__title"><span class="s">a garagem</span> <span class="r">cuida do barco inteiro</span></h2>
-            <p class="boat__lede" data-lines>Garagem náutica com gente treinada para cuidar da sua embarcação, do flybridge às cabines.</p>
-          </header>
-          <div class="boat__bar">
-            <div class="boat__tabs label" role="tablist">
-              <button role="tab" data-floor="0"><span>01</span> Flybridge</button>
-              <button role="tab" data-floor="1"><span>02</span> Convés</button>
-              <button role="tab" data-floor="2"><span>03</span> Cabines</button>
-              <i class="boat__tabline" aria-hidden="true"></i>
-            </div>
-            <div class="boat__side" aria-hidden="true">
-              <svg viewBox="0 0 160 44" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round">
-                <path class="lv lv0" d="M54 14h52l10 8H62z" />
-                <path class="lv lv1" d="M18 22h118l14 2-6 8H40z" />
-                <path class="lv lv2" d="M22 32h124l-10 8H36z" />
-                <path d="M6 32c40 1 100 1 150-8" opacity=".35" />
-              </svg>
-              <span class="boat__floor label">Andar de cima</span>
-            </div>
-          </div>
-          <div class="plan">
-            <div class="plan__move">
-              <div class="plan__box">
-                <img class="plan__img" src="/img/planta-flybridge.webp" alt="Planta do flybridge" width="2100" height="800" />
-                <img class="plan__img" src="/img/planta-conves.webp" alt="Planta do convés principal" width="2100" height="800" />
-                <img class="plan__img" src="/img/planta-cabines.webp" alt="Planta das cabines" width="2100" height="800" />
-                <i class="plan__line" aria-hidden="true"></i>
-                <div class="plan__pins"></div>
-              </div>
-            </div>
-            <ol class="plan__legend"></ol>
-          </div>
-        </div>
-        <div class="specs">
-          <div class="spec"><span class="label">Fundação</span><b data-count="1962" data-from="1900">1962</b></div>
-          <div class="spec"><span class="label">Anos de clube</span><b data-count="64">64</b></div>
-          <div class="spec"><span class="label">Piscinas</span><b data-count="2">2</b></div>
-          <div class="spec"><span class="label">Esportes de quadra</span><b data-count="3">3</b></div>
-          <div class="spec"><span class="label">Segurança</span><b data-count="24">24</b><em>h</em></div>
-          <div class="spec"><span class="label">Av. Tupiniquins</span><b data-count="1200">1200</b></div>
-        </div>
-      </section>
-
-      <!-- ===== ROTEIROS ===== -->
-      <section class="routes" id="roteiros" data-tone="light" aria-label="Roteiros">
-        <div class="routes__side">
-          <h2 class="duo routes__title"><span class="s">três</span><br /><span class="r">roteiros, um dia</span></h2>
-          <div class="routes__tabs" role="tablist">
-            <button role="tab" data-route="0" aria-selected="true">Porchat</button>
-            <span aria-hidden="true">·</span>
-            <button role="tab" data-route="1">Ilha das Palmas</button>
-            <span aria-hidden="true">·</span>
-            <button role="tab" data-route="2">Moela</button>
-          </div>
-          <ol class="stops"></ol>
-          <p class="routes__sum label"><i></i><span class="routes__miles"></span></p>
-        </div>
-        <div class="chart">
-          <div class="chart__move">
-            <img class="chart__img" src="/img/carta.webp" alt="Carta da baía de São Vicente e Santos (ilustrativa)" width="1586" height="992" />
-            <svg class="chart__svg" viewBox="0 0 1586 992" aria-hidden="true">
-              <defs>
-                <mask id="routeMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1586" height="992">
-                  <path class="route__reveal" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" />
-                </mask>
-              </defs>
-              <text class="chart__name" x="70" y="330">São Vicente</text>
-              <text class="chart__name" x="760" y="250">Baía de Santos</text>
-              <text class="chart__name chart__name--i" x="1010" y="690">Guarujá</text>
-              <path class="route__path" fill="none" mask="url(#routeMask)" />
-              <g class="route__dots"></g>
-              <g class="route__boat"><path d="M0 -9 C4 -4 5 2 4 8 L-4 8 C-5 2 -4 -4 0 -9Z" /></g>
-            </svg>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== A DIÁRIA ===== -->
-      <section class="price" id="diaria" data-tone="light" aria-label="O clube">
-        <div class="price__pin">
-          <h2 class="duo price__title"><span class="s">o clube</span><br /><span class="r">das 7h às 22h</span></h2>
-          <div class="dial">
-            <svg class="dial__svg" viewBox="0 0 400 400" aria-hidden="true">
-              <circle class="dial__night" cx="200" cy="200" r="150" />
-              <circle class="dial__day" cx="200" cy="200" r="150" />
-              <circle class="dial__wake" cx="200" cy="200" r="150" />
-              <g class="dial__ticks"></g>
-              <g class="dial__items"></g>
-              <g class="dial__boat"><path d="M0 -10 C4.5 -4.5 5.5 2 4.5 9 L-4.5 9 C-5.5 2 -4.5 -4.5 0 -10Z" /></g>
-            </svg>
-            <div class="dial__center">
-              <p class="dial__price">64 anos</p>
-              <p class="dial__sub label">Na beira d’água</p>
-              <p class="dial__now"><span class="dial__nowin"></span></p>
-            </div>
-            <ul class="dial__labels"></ul>
-          </div>
-          <div class="price__side">
-            <p class="price__p" data-lines>Abastecimento com desconto para associados, garagem náutica, piscinas, quadras de tênis, beach tennis e futebol, brinquedoteca e restaurante.</p>
-            <a class="btn-line btn-line--sol" href="#reserva">Quero ser sócio <span class="arrow">→</span></a>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ===== RESERVA ===== -->
-    <section class="book" id="reserva" data-tone="dark" aria-label="Associe-se">
-      <div class="book__bg"><img src="/img/reserva.webp" alt="" width="1672" height="941" loading="lazy" /></div>
-      <div class="book__shade" aria-hidden="true"></div>
-      <div class="book__in">
-        <div class="book__copy">
-          <h2 class="duo book__title"><span class="s">venha</span><br /><span class="r">conhecer o clube</span></h2>
-          <p class="book__p" data-lines>Escolha um dia para a visita. A secretaria confirma pelo WhatsApp e apresenta o título de sócio.</p>
-        </div>
-        <form class="panel" novalidate>
-          <div class="panel__in">
-            <div class="cal">
-              <div class="cal__head"><p class="cal__month"></p></div>
-              <ol class="cal__dow label"><li>D</li><li>S</li><li>T</li><li>Q</li><li>Q</li><li>S</li><li>S</li></ol>
-              <ol class="cal__days"></ol>
-            </div>
-            <div class="panel__row">
-              <label class="field field--date"><span class="label">Data</span><input name="data" readonly placeholder="—" /></label>
-              <div class="field field--people">
-                <span class="label">Pessoas</span>
-                <div class="stepper"><button type="button" data-step="-1" aria-label="Menos uma pessoa">−</button><output name="pessoas">4</output><button type="button" data-step="1" aria-label="Mais uma pessoa">+</button></div>
-              </div>
-              <label class="field field--route"><span class="label">Interesse</span>
-                <select name="interesse">
-                  <option>Título de sócio</option>
-                  <option>Garagem náutica</option>
-                  <option>Eventos</option>
-                </select>
-              </label>
-            </div>
-            <label class="field"><span class="label">Nome</span><input name="nome" autocomplete="name" required /><i></i></label>
-            <label class="field"><span class="label">WhatsApp</span><input name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" required /><i></i></label>
-            <button class="btn-fill" type="submit">Agendar a visita <span class="arrow">→</span></button>
-            <p class="panel__msg" role="status" aria-live="polite"></p>
-          </div>
-        </form>
+    <!-- ===== DESTAQUES ===== -->
+    <section class="faixa" aria-label="Destaques">
+      <div class="wrap faixa__g">
+        <div><strong>1962</strong><span>Fundado em 8 de fevereiro</span></div>
+        <div><strong>Pontões</strong><span>e garagem náutica</span></div>
+        <div><strong>24 horas</strong><span>de segurança</span></div>
+        <div><strong>Japuí</strong><span>Av. Tupiniquins, 1200</span></div>
       </div>
     </section>
 
-    <!-- ===== RODAPÉ ===== -->
-    <footer class="foot" data-tone="dark">
-      <div class="foot__top">
-        <p class="foot__time">22:00</p>
-        <p class="foot__night">boa noite.</p>
+    <!-- ===== O CLUBE ===== -->
+    <section class="sec" id="clube">
+      <div class="wrap duo">
+        <div class="duo__txt">
+          <p class="eyebrow" data-in>O clube</p>
+          <h2 class="tit" data-in>Tradição náutica na entrada da baía de São Vicente.</h2>
+          <div class="texto" data-in>
+            <p>O Yacht Club São Vicente foi fundado em 8 de fevereiro de 1962 como sociedade civil sem fins lucrativos, políticos ou religiosos. Há mais de seis décadas reúne famílias que vivem o mar e a vida ao ar livre.</p>
+            <p>A sede fica no Japuí, de frente para a baía, com casas residenciais, restaurante de alto padrão, piscinas, quiosques e churrasqueiras, quadras esportivas, brinquedoteca e parquinho, pontões para embarcações, garagem náutica, estacionamento e segurança 24 horas.</p>
+          </div>
+          <a class="btn btn--linha" href="#associe-se" data-in>Como se associar</a>
+        </div>
+        <figure class="duo__img" data-in>
+          <img src="/img/clube/jardim-quiosque.webp" alt="Jardim do clube com quiosque de sapê e palmeiras, com a baía ao fundo" width="1503" height="523" loading="lazy" />
+        </figure>
       </div>
-      <div class="foot__cols">
-        <p>Av. Tupiniquins, 1200<br />Japuí, São Vicente, SP</p>
-        <p><a href="mailto:secretaria@ycsv.com.br">secretaria@ycsv.com.br</a><br /><a href="https://wa.me/5513974066058" target="_blank" rel="noopener">WhatsApp +55 13 97406-6058</a></p>
-        <p><a href="tel:+551335671200">Telefone +55 13 3567-1200</a><br /><a href="/formularios/">Área do sócio · formulários</a></p>
+    </section>
+
+    <!-- ===== ESTRUTURA ===== -->
+    <section class="sec sec--claro" id="estrutura">
+      <div class="wrap">
+        <div class="cab">
+          <p class="eyebrow" data-in>Estrutura</p>
+          <h2 class="tit" data-in>Tudo o que a família precisa, num lugar só.</h2>
+        </div>
+        <ul class="galeria">
+          <li data-in><figure><img src="/img/clube/piscina.webp" alt="Piscina com quiosques de sapê" width="447" height="321" loading="lazy" /><figcaption><strong>Piscinas</strong><span>Adulto e infantil, com vestiários.</span></figcaption></figure></li>
+          <li data-in><figure><img src="/img/clube/restaurante.webp" alt="Mesas do restaurante com vista para a piscina" width="447" height="321" loading="lazy" /><figcaption><strong>Restaurante</strong><span>Gastronomia de alto padrão, à beira d’água.</span></figcaption></figure></li>
+          <li data-in><figure><img src="/img/clube/quiosques.webp" alt="Quiosque coberto à beira da baía" width="447" height="321" loading="lazy" /><figcaption><strong>Quiosques e churrasqueiras</strong><span>Para reunir a família e os amigos.</span></figcaption></figure></li>
+          <li data-in><figure><img src="/img/clube/quadras.webp" alt="Quadra de tênis" width="447" height="321" loading="lazy" /><figcaption><strong>Quadras</strong><span>Tênis, beach tennis e futebol.</span></figcaption></figure></li>
+          <li data-in><figure><img src="/img/clube/parquinho.webp" alt="Parquinho infantil com escorregador" width="447" height="321" loading="lazy" /><figcaption><strong>Brinquedoteca e parquinho</strong><span>Espaço para as crianças.</span></figcaption></figure></li>
+          <li data-in><figure><img src="/img/clube/pontoes.webp" alt="Pontão de madeira com lanchas atracadas" width="447" height="321" loading="lazy" /><figcaption><strong>Pontões</strong><span>Atracação para as embarcações dos sócios.</span></figcaption></figure></li>
+          <li data-in><figure><img src="/img/clube/garagem-nautica.webp" alt="Galpão da garagem náutica do clube" width="447" height="321" loading="lazy" /><figcaption><strong>Garagem náutica</strong><span>Vagas e equipamentos de descida e subida.</span></figcaption></figure></li>
+          <li data-in><figure><img src="/img/clube/sede.webp" alt="Jardim e casas da sede" width="447" height="321" loading="lazy" /><figcaption><strong>Sede e segurança</strong><span>Casas residenciais, estacionamento e segurança 24 h.</span></figcaption></figure></li>
+        </ul>
       </div>
-      <div class="foot__big" aria-hidden="true">
-        <p class="foot__word">YCSV</p>
-        <i class="foot__water"></i>
+    </section>
+
+    <!-- ===== NÁUTICA ===== -->
+    <section class="sec sec--marinho" id="nautica">
+      <div class="wrap">
+        <div class="cab cab--claro">
+          <p class="eyebrow eyebrow--claro" data-in>Náutica</p>
+          <h2 class="tit" data-in>Para quem tem o mar como rotina.</h2>
+        </div>
+        <div class="servicos">
+          <article data-in>
+            <span class="servicos__n">01</span>
+            <h3>Garagem náutica</h3>
+            <p>Equipe treinada para cuidar das operações de descida e subida da sua embarcação, com vagas e equipamentos do clube.</p>
+          </article>
+          <article data-in>
+            <span class="servicos__n">02</span>
+            <h3>Abastecimento</h3>
+            <p>Comodidade para abastecer sem sair do clube, com descontos exclusivos para associados.</p>
+          </article>
+          <article data-in>
+            <span class="servicos__n">03</span>
+            <h3>Pontões</h3>
+            <p>Atracação para as embarcações dos sócios, de frente para a baía de São Vicente.</p>
+          </article>
+        </div>
+        <figure class="panorama" data-in>
+          <img src="/img/clube/baia-ponte.webp" alt="Vista da baía de São Vicente a partir do clube, com a ponte ao fundo" width="1503" height="523" loading="lazy" />
+        </figure>
+        <div class="nautica__cta" data-in>
+          <p>Já tem embarcação no clube? Mantenha a ficha do barco e do marinheiro em dia, pela internet.</p>
+          <a class="btn btn--ouro" href="/formularios/embarcacao/">Ficha de embarcação</a>
+        </div>
       </div>
-      <p class="foot__legal">Yacht Club São Vicente · Sociedade civil sem fins lucrativos, fundada em 08/02/1962 · CNPJ [preencher] · © 2026</p>
-    </footer>
+    </section>
+
+    <!-- ===== ASSOCIE-SE ===== -->
+    <section class="sec" id="associe-se">
+      <div class="wrap">
+        <div class="cab">
+          <p class="eyebrow" data-in>Associe-se</p>
+          <h2 class="tit" data-in>Como se tornar sócio.</h2>
+          <p class="cab__p" data-in>A admissão passa por proposta, sindicância e aprovação em reunião da Comodoria. A secretaria acompanha você em cada etapa.</p>
+        </div>
+        <ol class="passos">
+          <li data-in><span>1</span><h3>Visite o clube</h3><p>Agende pelo WhatsApp da secretaria e conheça a sede, as categorias de título e os valores.</p></li>
+          <li data-in><span>2</span><h3>Apresente a proposta</h3><p>Preencha a proposta de admissão com os seus dados e os dos dependentes, e junte os documentos pedidos.</p></li>
+          <li data-in><span>3</span><h3>Indicação de sócios</h3><p>Proposta para sócio proprietário: assinatura de dois sócios proprietários. Para contribuinte: de um sócio proprietário.</p></li>
+          <li data-in><span>4</span><h3>Aprovação</h3><p>Depois da sindicância, a proposta é apreciada em reunião da Comodoria. Aprovada, você passa a gozar da condição de sócio.</p></li>
+        </ol>
+        <div class="assoc">
+          <div class="assoc__box" data-in>
+            <h3>Categorias</h3>
+            <ul class="tags"><li>Proprietário</li><li>Contribuinte</li><li>Família</li><li>Temporário</li></ul>
+          </div>
+          <div class="assoc__box" data-in>
+            <h3>Documentos para a proposta</h3>
+            <ul class="lista">
+              <li>2 fotos 3×4 do titular e 1 de cada dependente</li>
+              <li>RG e CPF do titular e dos dependentes</li>
+              <li>Comprovante de endereço</li>
+              <li>Certidões negativas cíveis e criminais (Justiça Estadual, Federal e do Trabalho) do titular e dos dependentes maiores de 18 anos</li>
+              <li>Comprovante de parentesco dos dependentes (certidão de nascimento, casamento ou declaração de união estável)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="assoc__cta" data-in>
+          <a class="btn btn--marinho" href="https://wa.me/5513974066058?text=Ol%C3%A1!%20Gostaria%20de%20informa%C3%A7%C3%B5es%20para%20me%20associar%20ao%20Yacht%20Club%20S%C3%A3o%20Vicente." target="_blank" rel="noopener">Falar com a secretaria</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ÁREA DO SÓCIO ===== -->
+    <section class="sec sec--areia" id="socio">
+      <div class="wrap duo duo--inv">
+        <figure class="duo__img" data-in>
+          <img src="/img/clube/piscina-deck.webp" alt="Deck da piscina com quiosques e vista para a baía" width="1503" height="523" loading="lazy" />
+        </figure>
+        <div class="duo__txt">
+          <p class="eyebrow" data-in>Área do sócio</p>
+          <h2 class="tit" data-in>Seu cadastro em dia, sem ir à secretaria.</h2>
+          <div class="texto" data-in>
+            <p>Atualize os seus dados e os dos dependentes, cadastre a embarcação e o marinheiro, envie os documentos pelo celular e assine pelo Autentique, com validade jurídica.</p>
+          </div>
+          <ul class="links">
+            <li data-in><a href="/formularios/socio/"><span>Atualização cadastral</span><i aria-hidden="true">→</i></a></li>
+            <li data-in><a href="/formularios/embarcacao/"><span>Embarcação e marinheiro</span><i aria-hidden="true">→</i></a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CONTATO ===== -->
+    <section class="sec" id="contato">
+      <div class="wrap contato">
+        <div>
+          <p class="eyebrow" data-in>Contato</p>
+          <h2 class="tit" data-in>Venha nos conhecer.</h2>
+          <dl class="dados" data-in>
+            <div><dt>Endereço</dt><dd>Av. Tupiniquins, 1200<br />Japuí · São Vicente/SP · CEP 11325-000</dd></div>
+            <div><dt>Telefone</dt><dd><a href="tel:+551335671200">(13) 3567-1200</a></dd></div>
+            <div><dt>WhatsApp</dt><dd><a href="https://wa.me/5513974066058" target="_blank" rel="noopener">(13) 97406-6058</a></dd></div>
+            <div><dt>E-mail</dt><dd><a href="mailto:secretaria@ycsv.com.br">secretaria@ycsv.com.br</a></dd></div>
+          </dl>
+          <div class="contato__a" data-in>
+            <a class="btn btn--marinho" href="https://www.google.com/maps/search/?api=1&amp;query=Yacht+Club+S%C3%A3o+Vicente+Av.+Tupiniquins+1200+Japu%C3%AD+S%C3%A3o+Vicente" target="_blank" rel="noopener">Como chegar</a>
+            <a class="btn btn--linha" href="https://wa.me/5513974066058" target="_blank" rel="noopener">WhatsApp</a>
+          </div>
+        </div>
+        <div class="mapa" data-in>
+          <iframe title="Mapa: Yacht Club São Vicente, Av. Tupiniquins, 1200, Japuí, São Vicente" src="https://www.google.com/maps?q=Av.+Tupiniquins,+1200+-+Japu%C3%AD,+S%C3%A3o+Vicente+-+SP,+11325-000&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!--rodape-->
 
   <script type="module" src="/src/main.js"></script>
 </body>

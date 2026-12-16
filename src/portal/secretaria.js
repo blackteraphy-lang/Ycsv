@@ -124,20 +124,21 @@ function desenhaSocios() {
   const q = semAcento(busca.value.trim());
   const qd = digitos(q);
   const lista = q ? socios.filter((s) => semAcento(s.nome).includes(q) || semAcento(s.matricula).includes(q) || (qd.length >= 3 && s.cpf.includes(qd))) : socios;
-  const ativos = socios.filter((s) => s.user_id).length;
+  const pessoas = new Set(socios.filter((s) => s.situacao !== 'desligado').map((s) => s.cpf)).size;
+  const comAcesso = new Set(socios.filter((s) => s.user_id).map((s) => s.cpf)).size;
   $('[data-contagem]').textContent = socios.length
-    ? `${socios.length} sócios · ${ativos} com acesso ao portal${q ? ` · ${lista.length} encontrados` : ''}`
+    ? `${socios.length} unidades · ${pessoas} sócios ativos (por CPF) · ${comAcesso} com acesso ao portal${q ? ` · ${lista.length} encontrados` : ''}`
     : 'Nenhum sócio cadastrado ainda. Importe a planilha do clube ou cadastre um a um.';
   $('[data-lista]').innerHTML = lista.slice(0, 300).map((s) => `
     <tr>
       <td>${esc(s.matricula)}</td>
       <td><strong>${esc(s.nome)}</strong></td>
       <td class="pt-num">${fmtCpf(s.cpf)}</td>
-      <td>${esc(s.categoria)}</td>
+      <td>${s.categoria ? esc(s.categoria) : '<span class="pt-mudo">—</span>'}</td>
       <td><span class="pt-selo" data-s="${esc(s.situacao)}">${SITUACAO[s.situacao] || esc(s.situacao)}</span></td>
       <td>${s.user_id ? 'Ativo' : '<span class="pt-mudo">Sem senha</span>'}</td>
       <td class="pt-acoes-l">
-        <button class="pt-link pt-link--botao" data-codigo="${s.id}">Código</button>
+        ${s.situacao === 'desligado' ? '' : `<button class="pt-link pt-link--botao" data-codigo="${s.id}">Código</button>`}
         <button class="pt-link pt-link--botao" data-editar="${s.id}">Editar</button>
       </td>
     </tr>`).join('') + (lista.length > 300 ? `<tr><td colspan="7" class="pt-mudo">Mostrando 300 de ${lista.length}. Refine a busca.</td></tr>` : '');
@@ -176,7 +177,7 @@ async function gerarCodigo(s, btn) {
 
 const CAMPOS = [
   ['matricula', 'Matrícula', 3, 'text', true], ['nome', 'Nome completo', 9, 'text', true],
-  ['cpf', 'CPF', 4, 'cpf', true], ['categoria', 'Categoria', 4, 'categoria', true], ['situacao', 'Situação', 4, 'situacao', true],
+  ['cpf', 'CPF', 4, 'cpf', true], ['categoria', 'Categoria', 4, 'categoria'], ['situacao', 'Situação', 4, 'situacao', true],
   ['email', 'E-mail', 6, 'email'], ['celular', 'Celular', 3, 'tel'], ['whatsapp', 'WhatsApp', 3, 'tel'],
   ['telefone', 'Telefone', 4, 'tel'], ['nascimento', 'Nascimento', 4, 'date'], ['estado_civil', 'Estado civil', 4, 'text'],
   ['endereco', 'Endereço', 8, 'text'], ['bairro', 'Bairro', 4, 'text'],
@@ -187,7 +188,7 @@ function editar(s) {
   const v = (k) => esc(s?.[k] ?? '');
   const campo = ([k, rot, w, tipo, obrig]) => {
     let inp;
-    if (tipo === 'categoria') inp = `<select name="${k}">${CATEGORIAS.map((c) => `<option ${s?.categoria === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
+    if (tipo === 'categoria') inp = `<select name="${k}"><option value="">Sem categoria (desligado)</option>${CATEGORIAS.map((c) => `<option ${(s ? s.categoria : 'Proprietário') === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
     else if (tipo === 'situacao') inp = `<select name="${k}">${Object.entries(SITUACAO).map(([a, b]) => `<option value="${a}" ${(s?.situacao || 'regular') === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
     else inp = `<input name="${k}" type="${tipo === 'date' ? 'date' : tipo === 'email' ? 'email' : 'text'}" ${tipo === 'cpf' || tipo === 'tel' ? 'inputmode="numeric"' : ''} value="${k === 'cpf' ? fmtCpf(s?.cpf) : v(k)}" ${obrig ? 'required' : ''} ${k === 'uf' ? 'maxlength="2"' : ''} />`;
     return `<label class="pt-campo" style="--w:${w}"><span>${rot}${obrig ? ' *' : ''}</span>${inp}</label>`;
@@ -216,7 +217,7 @@ function editar(s) {
     await ocupado($('[type=submit]', f), async () => {
       const q = s ? sb.from('socios').update(linha).eq('id', s.id) : sb.from('socios').insert(linha);
       const { error } = await q;
-      if (error) return erro(f, /duplicate|unique/i.test(error.message) ? 'Já existe sócio com esta matrícula ou este CPF.' : 'Não foi possível salvar.');
+      if (error) return erro(f, /duplicate|unique/i.test(error.message) ? 'Já existe sócio com esta matrícula.' : 'Não foi possível salvar.');
       dlg.close();
       carregaSocios();
     });
@@ -233,8 +234,9 @@ function editar(s) {
 function importar() {
   const c = abrir(`
     <h2 class="pt-h2">Importar planilha de sócios</h2>
-    <p class="pt-nota">No Excel, use <strong>Arquivo › Salvar como › CSV</strong>. A primeira linha deve ter os nomes das colunas. Obrigatórias: <strong>matricula, nome, cpf, categoria</strong>. Opcionais: ${COLUNAS.filter((k) => !['matricula', 'nome', 'cpf', 'categoria'].includes(k)).join(', ')}.</p>
-    <p class="pt-nota">Sócio com a mesma matrícula é atualizado; os outros são incluídos. Ninguém é apagado. A senha do portal não muda.</p>
+    <p class="pt-nota"><strong>Do Condomob:</strong> exporte o <em>Cadastro de Unidades</em> (todos os grupos), abra no Excel e use <strong>Arquivo › Salvar como › CSV</strong>. A unidade vira a matrícula e o grupo vira a categoria; “Sócios Desligados” e unidades bloqueadas entram como desligados.</p>
+    <p class="pt-nota"><strong>Outra planilha:</strong> colunas obrigatórias <strong>matricula, nome, cpf</strong> e categoria (${CATEGORIAS.join(', ')}). Opcionais: ${COLUNAS.filter((k) => !['matricula', 'nome', 'cpf', 'categoria'].includes(k)).join(', ')}.</p>
+    <p class="pt-nota">A mesma matrícula é atualizada com os dados da planilha; as novas são incluídas. Ninguém é apagado e a senha do portal não muda. A mesma pessoa pode ter várias unidades: ela entra uma vez, com o CPF, e vê todas.</p>
     <label class="pt-campo"><span>Arquivo CSV</span><input type="file" accept=".csv,text/csv" data-arquivo /></label>
     <div data-previa></div>
     <div class="pt-acoes"><button class="btn btn--marinho" type="button" data-enviar disabled>Importar</button><button class="btn btn--linha" type="button" data-fechar>Fechar</button></div>`);
@@ -245,23 +247,30 @@ function importar() {
     const buf = await arq.arrayBuffer();
     let txt = new TextDecoder('utf-8').decode(buf);
     if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf); // Excel em português
-    const { linhas, faltam } = lerCsv(txt);
+    const lido = lerCsv(txt);
+    const { linhas, faltam } = lido;
     if (faltam.length) {
       $('[data-previa]', c).innerHTML = `<p class="pt-erro">Faltam as colunas: ${faltam.join(', ')}.</p>`;
       return;
     }
     validas = [];
     const ruins = [];
+    const ignoradas = [];
     const vistos = new Set();
+    const { linhaCabecalho } = lido;
     linhas.forEach((l, i) => {
-      const { linha, erros } = normalizaSocio(l);
+      const n = linhaCabecalho + i + 1;
+      const { linha, erros, ignorar } = normalizaSocio(l);
+      if (ignorar) return ignoradas.push(`Linha ${n} (${l.matricula || 's/ matrícula'}): ${erros.join(' ')}`);
       if (!erros.length && vistos.has(linha.matricula)) erros.push('Matrícula repetida na planilha.');
-      if (erros.length) ruins.push(`Linha ${i + 2}: ${erros.join(' ')}`);
+      if (erros.length) ruins.push(`Linha ${n} (${l.matricula || 's/ matrícula'}): ${erros.join(' ')}`);
       else { vistos.add(linha.matricula); validas.push(linha); }
     });
+    const cont = (k) => validas.filter((v) => v.situacao === k).length;
     $('[data-previa]', c).innerHTML = `
-      <p class="pt-nota"><strong>${validas.length}</strong> prontos para importar${ruins.length ? ` · <strong>${ruins.length}</strong> com problema (ficam de fora)` : ''}.</p>
-      ${ruins.length ? `<ul class="pt-problemas">${ruins.slice(0, 50).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}`;
+      <p class="pt-nota"><strong>${validas.length}</strong> prontos para importar (${cont('regular')} regulares, ${cont('pendente')} pendentes, ${cont('desligado')} desligados)${ruins.length ? ` · <strong>${ruins.length}</strong> com problema (ficam de fora)` : ''}${ignoradas.length ? ` · ${ignoradas.length} ignorada(s)` : ''}.</p>
+      ${ruins.length ? `<ul class="pt-problemas">${ruins.slice(0, 50).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+      ${ignoradas.length ? `<p class="pt-nota">${ignoradas.map(esc).join('<br>')}</p>` : ''}`;
     $('[data-enviar]', c).disabled = !validas.length;
   });
   $('[data-enviar]', c).addEventListener('click', async (e) => {
@@ -275,7 +284,7 @@ function importar() {
         // um a um para achar o problema
         for (const l of parte) {
           const r = await sb.from('socios').upsert(l, { onConflict: 'matricula' });
-          if (r.error) falhas.push(`${l.matricula} ${l.nome}: ${/unique|duplicate/i.test(r.error.message) ? 'CPF já usado por outra matrícula.' : 'não gravou.'}`);
+          if (r.error) falhas.push(`${l.matricula} ${l.nome}: não gravou (${r.error.message}).`);
           else ok++;
         }
       }

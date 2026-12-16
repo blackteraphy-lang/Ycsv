@@ -92,32 +92,51 @@ sair.addEventListener('click', async () => {
 async function painel() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return tela('entrar');
-  const uid = session.user.id;
-  const { data: s, error } = await sb.from('socios').select('*').eq('user_id', uid).maybeSingle();
-  if (error || !s) {
+  // A mesma pessoa pode ter várias unidades (títulos): todas aparecem no painel.
+  const { data: todas, error } = await sb.from('socios').select('*').eq('user_id', session.user.id).order('matricula');
+  const unidades = (todas || []).filter((u) => u.situacao !== 'desligado');
+  if (error || !unidades.length) {
     await sb.auth.signOut();
     tela('entrar');
-    return erro(fEntrar, 'Não encontramos o seu cadastro. Fale com a secretaria.');
+    return erro(fEntrar, 'Não encontramos o seu cadastro ativo. Fale com a secretaria.');
   }
+  unidades.sort((a, b) => a.matricula.localeCompare(b.matricula, 'pt-BR', { numeric: true }));
+  const s = unidades[0];
+  const ids = unidades.map((u) => u.id);
+  const varias = unidades.length > 1;
 
   const [fin, lanc, carga, com, deps] = await Promise.all([
-    sb.from('financeiro_resumo').select('*').eq('socio_id', s.id).maybeSingle(),
-    sb.from('financeiro_lancamentos').select('descricao, vencimento, valor, situacao, link_2via, linha_digitavel').eq('socio_id', s.id).eq('situacao', 'aberto').order('vencimento').limit(6),
+    sb.from('financeiro_resumo').select('*').in('socio_id', ids),
+    sb.from('financeiro_lancamentos').select('socio_id, descricao, vencimento, valor, situacao, link_2via, linha_digitavel').in('socio_id', ids).eq('situacao', 'aberto').order('vencimento').limit(12),
     sb.from('financeiro_cargas').select('criado_em').order('criado_em', { ascending: false }).limit(1).maybeSingle(),
     sb.from('comunicados').select('titulo, resumo, corpo, tipo, fixado, publicado_em').eq('publicado', true).order('fixado', { ascending: false }).order('publicado_em', { ascending: false }).limit(5),
-    sb.from('dependentes').select('nome, parentesco, nascimento').eq('socio_id', s.id).order('nome'),
+    sb.from('dependentes').select('nome, parentesco, nascimento').in('socio_id', ids).order('nome'),
   ]);
 
   const hora = new Date().getHours();
   P('saudacao').textContent = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   P('nome').textContent = s.nome;
-  P('matricula').textContent = s.matricula;
-  P('categoria').textContent = s.categoria;
-  const sit = P('situacao');
-  sit.textContent = SITUACAO[s.situacao] || s.situacao;
-  sit.dataset.s = s.situacao;
+  const selo = (u) => `<span class="pt-selo" data-s="${esc(u.situacao)}">${SITUACAO[u.situacao] || esc(u.situacao)}</span>`;
+  P('resumo').innerHTML = varias
+    ? `<p class="pt-nota">Você tem ${unidades.length} títulos no clube.</p>
+       <ul class="pt-unidades">${unidades.map((u) => `<li><span class="pt-unidades__n">Matrícula ${esc(u.matricula)}</span><span>${esc(u.categoria || '')}</span>${selo(u)}</li>`).join('')}</ul>`
+    : `<dl class="pt-resumo">
+         <div><dt>Matrícula</dt><dd>${esc(s.matricula)}</dd></div>
+         <div><dt>Categoria</dt><dd>${esc(s.categoria || '')}</dd></div>
+         <div><dt>Situação</dt><dd>${selo(s)}</dd></div>
+       </dl>`;
 
-  P('financeiro').innerHTML = financeiro(fin.data, lanc.data || [], carga.data?.criado_em);
+  // Soma o resumo financeiro das unidades.
+  const r = (fin.data || []).reduce((t, x) => ({
+    em_aberto: t.em_aberto + Number(x.em_aberto || 0), total_aberto: t.total_aberto + Number(x.total_aberto || 0),
+    vencidos: t.vencidos + Number(x.vencidos || 0), total_vencido: t.total_vencido + Number(x.total_vencido || 0),
+    proximo_vencimento: [t.proximo_vencimento, x.proximo_vencimento].filter(Boolean).sort()[0] || null,
+    ultimo_pagamento: [t.ultimo_pagamento, x.ultimo_pagamento].filter(Boolean).sort().pop() || null,
+  }), { em_aberto: 0, total_aberto: 0, vencidos: 0, total_vencido: 0, proximo_vencimento: null, ultimo_pagamento: null });
+  const mat = Object.fromEntries(unidades.map((u) => [u.id, u.matricula]));
+  const abertos = (lanc.data || []).map((l) => ({ ...l, descricao: varias && mat[l.socio_id] ? `${l.descricao} · matrícula ${mat[l.socio_id]}` : l.descricao }));
+
+  P('financeiro').innerHTML = financeiro(r, abertos, carga.data?.criado_em);
   P('comunicados').innerHTML = comunicados(com.data || []);
   P('dados').innerHTML = dados(s, deps.data || []);
   tela('painel');

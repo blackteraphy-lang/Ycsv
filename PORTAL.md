@@ -124,15 +124,20 @@ Os formulários públicos atuais (Autentique) continuam valendo; dentro do porta
   - registro de atividades.
 - Código em `src/portal/` (`sb.js` liga ao Supabase com a chave publicável; `importar.js` lê o CSV).
 
-**Planilha de sócios (CSV):**
-- Colunas obrigatórias: matricula, nome, cpf, categoria.
-- Colunas opcionais: situacao, email, celular, whatsapp, telefone, nascimento (dd/mm/aaaa), estado_civil, endereco, bairro, cidade, uf, cep.
-- Aceita `;` ou `,`, acentos do Excel e nomes parecidos de coluna.
+**Planilha de sócios:**
+- Formato principal: o relatório "Cadastro de Unidades" do Condomob, salvo como CSV no Excel. O importador acha o cabeçalho sozinho (fica na 4ª linha) e lê Unidade, Grupo, Proprietário, Cpf/Cnpj, Email, Fone 1/2, endereço, Cidade ("Cidade - UF") e Bloqueado.
+- Grupo do Condomob → categoria: Sócio Proprietário → Proprietário; Sócios Proprietários - Casas → Proprietário (casa); Contribuinte, Familia e Remido → a mesma; Proponente → Proponente (situação pendente); Sócios Desligados ou Bloqueado = Sim → desligado, sem categoria. O grupo original fica em `grupo_condomob`.
+- Unidade com CNPJ é ignorada (o portal é por CPF).
+- Também aceita uma planilha simples: matricula, nome, cpf, categoria e as opcionais situacao, email, celular, whatsapp, telefone, nascimento, estado_civil, endereco, bairro, cidade, uf, cep.
 - A mesma matrícula atualiza o cadastro; ninguém é apagado.
+
+**Várias unidades por pessoa:** cada unidade do Condomob é uma linha em `socios` (matrícula = unidade). Linhas com o mesmo CPF dividem um login: o código pode ser gerado em qualquer unidade e o painel mostra todos os títulos, somando o financeiro. Unidade desligada não dá acesso.
+
+**Carga inicial (16/12/2026):** 96 unidades do Condomob (89 regulares, 3 proponentes, 4 desligadas), 87 CPFs; unidade 999 (CNPJ) ignorada.
 
 **Primeiro administrador:**
 - Abra `/secretaria/`, toque em "Primeiro acesso ou nova senha".
-- Use o e-mail convidado e o código de ativação passado na conversa (vale 7 dias).
+- Use o e-mail convidado e o código de ativação passado na conversa.
 - Depois, convide o restante da equipe pela aba Equipe.
 
 **Próximos módulos:**

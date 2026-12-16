@@ -89,32 +89,37 @@ async function sessao(email: string, senha: string) {
   return { access_token: s.access_token, refresh_token: s.refresh_token, user_id: s.user.id };
 }
 
-// Confere o código (e conta a tentativa). Devolve o id do código válido.
-async function confereCodigo(filtro: { socio_id?: string; email_equipe?: string }, alvo: string, codigo: string) {
-  let q = admin.from('codigos_acesso').select('id, hash, tentativas')
+// Confere o código (e conta a tentativa errada). O sócio pode ter várias unidades: vale o código mais recente de qualquer uma delas.
+async function confereCodigo(filtro: { socio_ids?: string[]; email_equipe?: string }, codigo: string) {
+  let q = admin.from('codigos_acesso').select('id, hash, tentativas, socio_id, email_equipe')
     .is('usado_em', null).gt('expira_em', new Date().toISOString()).lt('tentativas', 5)
     .order('criado_em', { ascending: false }).limit(1);
-  q = filtro.socio_id ? q.eq('socio_id', filtro.socio_id) : q.eq('email_equipe', filtro.email_equipe!);
+  q = filtro.socio_ids ? q.in('socio_id', filtro.socio_ids) : q.eq('email_equipe', filtro.email_equipe!);
   const { data } = await q;
   const atual = data?.[0];
   if (!atual) return null;
-  if (atual.hash !== (await hash(alvo, codigo))) {
+  if (atual.hash !== (await hash(atual.socio_id ?? atual.email_equipe, codigo))) {
     await admin.from('codigos_acesso').update({ tentativas: atual.tentativas + 1 }).eq('id', atual.id);
     return null;
   }
-  return atual.id as string;
+  return { id: atual.id as string, socio_id: atual.socio_id as string | null };
 }
 
-// Cria o usuário de acesso ou troca a senha dele.
-async function gravaUsuario(userId: string | null, email: string, senha: string, meta: Record<string, string>) {
+const emailDoUsuario = async (uid: string) => (await admin.auth.admin.getUserById(uid)).data.user?.email ?? null;
+
+// Troca a senha do usuário existente (o e-mail dele não muda) ou cria um novo. Devolve { uid, email }.
+async function gravaUsuario(userId: string | null, emailNovo: string, senha: string, meta: Record<string, string>) {
   if (userId) {
-    const { error } = await admin.auth.admin.updateUserById(userId, { password: senha, email, email_confirm: true });
-    if (!error) return userId;
-    if (!/not.?found/i.test(error.message)) throw new Falha(500, 'Não foi possível salvar a senha.');
+    const email = await emailDoUsuario(userId);
+    if (email) {
+      const { error } = await admin.auth.admin.updateUserById(userId, { password: senha, email_confirm: true });
+      if (error) throw new Falha(500, 'Não foi possível salvar a senha.');
+      return { uid: userId, email };
+    }
   }
-  const { data, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true, app_metadata: meta });
+  const { data, error } = await admin.auth.admin.createUser({ email: emailNovo, password: senha, email_confirm: true, app_metadata: meta });
   if (error || !data.user) throw new Falha(500, 'Não foi possível criar o acesso.');
-  return data.user.id;
+  return { uid: data.user.id, email: emailNovo };
 }
 
 async function equipeDoPedido(req: Request) {
@@ -136,16 +141,22 @@ async function entrar(b: Record<string, unknown>) {
   if (!cpfValido(cpf) || !senha) throw new Falha(422, 'Informe o CPF e a senha.');
   const chave = `cpf:${cpf}`;
   await limite(chave);
-  const { data: s } = await admin.from('socios').select('id, user_id, situacao').eq('cpf', cpf).maybeSingle();
-  const ses = s?.user_id ? await sessao(emailSocio(s.id), senha) : null;
-  if (!s || !ses) {
+  // Todas as unidades do CPF; o acesso é um só para a pessoa.
+  const { data: linhas = [] } = await admin.from('socios').select('id, user_id, situacao').eq('cpf', cpf);
+  const uid = linhas?.find((l) => l.user_id)?.user_id ?? null;
+  const email = uid ? await emailDoUsuario(uid) : null;
+  const ses = email ? await sessao(email, senha) : null;
+  if (!ses) {
     await tentativa(chave, false);
     // Mesma resposta para CPF inexistente, sem senha ou senha errada (não revela quem é sócio).
     throw new Falha(401, 'CPF ou senha incorretos. Se é o seu primeiro acesso, use “Primeiro acesso” com o código da secretaria.');
   }
-  if (s.situacao === 'desligado') throw new Falha(403, 'Este cadastro está desligado. Fale com a secretaria.');
+  const ativas = linhas!.filter((l) => l.situacao !== 'desligado');
+  if (!ativas.length) throw new Falha(403, 'Este cadastro está desligado. Fale com a secretaria.');
+  // Unidade nova importada com o mesmo CPF passa a fazer parte do acesso.
+  await admin.from('socios').update({ user_id: uid }).eq('cpf', cpf).is('user_id', null);
   await tentativa(chave, true);
-  await log('login', { user_id: ses.user_id, socio_id: s.id });
+  await log('login', { user_id: ses.user_id, socio_id: ativas[0].id });
   return ses;
 }
 
@@ -157,20 +168,22 @@ async function definirSenha(b: Record<string, unknown>) {
   const senha = senhaOk(b.senha);
   const chave = `cod:${cpf}`;
   await limite(chave);
-  const { data: s } = await admin.from('socios').select('id, nome, user_id, situacao').eq('cpf', cpf).maybeSingle();
-  const codId = s ? await confereCodigo({ socio_id: s.id }, s.id, codigo) : null;
-  if (!s || !codId) {
+  const { data: linhas = [] } = await admin.from('socios').select('id, nome, user_id, situacao').eq('cpf', cpf);
+  const cod = linhas?.length ? await confereCodigo({ socio_ids: linhas.map((l) => l.id) }, codigo) : null;
+  if (!cod) {
     await tentativa(chave, false);
     throw new Falha(401, 'Código inválido ou vencido. Peça um novo à secretaria.');
   }
-  if (s.situacao === 'desligado') throw new Falha(403, 'Este cadastro está desligado. Fale com a secretaria.');
-  const uid = await gravaUsuario(s.user_id, emailSocio(s.id), senha, { socio_id: s.id });
-  await admin.from('socios').update({ user_id: uid }).eq('id', s.id);
-  await admin.from('perfis').upsert({ user_id: uid, papel: 'socio', nome: s.nome }, { onConflict: 'user_id', ignoreDuplicates: true });
-  await admin.from('codigos_acesso').update({ usado_em: new Date().toISOString() }).eq('id', codId);
+  const ativas = linhas!.filter((l) => l.situacao !== 'desligado');
+  if (!ativas.length) throw new Falha(403, 'Este cadastro está desligado. Fale com a secretaria.');
+  const antigo = linhas!.find((l) => l.user_id)?.user_id ?? null;
+  const { uid, email } = await gravaUsuario(antigo, emailSocio(cod.socio_id!), senha, { socio_id: cod.socio_id! });
+  await admin.from('socios').update({ user_id: uid }).eq('cpf', cpf);
+  await admin.from('perfis').upsert({ user_id: uid, papel: 'socio', nome: ativas[0].nome }, { onConflict: 'user_id', ignoreDuplicates: true });
+  await admin.from('codigos_acesso').update({ usado_em: new Date().toISOString() }).eq('id', cod.id);
   await tentativa(chave, true);
-  await log(s.user_id ? 'senha_redefinida' : 'primeiro_acesso', { user_id: uid, socio_id: s.id });
-  const ses = await sessao(emailSocio(s.id), senha);
+  await log(antigo ? 'senha_redefinida' : 'primeiro_acesso', { user_id: uid, socio_id: cod.socio_id });
+  const ses = await sessao(email, senha);
   if (!ses) throw new Falha(500, 'Senha salva. Entre com o CPF e a nova senha.');
   return ses;
 }
@@ -184,16 +197,16 @@ async function ativarEquipe(b: Record<string, unknown>) {
   const chave = `eq:${email}`;
   await limite(chave);
   const { data: conv } = await admin.from('equipe_convites').select('papel').eq('email', email).maybeSingle();
-  const codId = conv ? await confereCodigo({ email_equipe: email }, email, codigo) : null;
-  if (!conv || !codId) {
+  const cod = conv ? await confereCodigo({ email_equipe: email }, codigo) : null;
+  if (!conv || !cod) {
     await tentativa(chave, false);
     throw new Falha(401, 'Código inválido ou vencido.');
   }
   const { data: p } = await admin.from('perfis').select('user_id, nome').eq('email', email).maybeSingle();
   const nome = String(b.nome ?? '').trim() || p?.nome || email;
-  const uid = await gravaUsuario(p?.user_id ?? null, email, senha, {});
+  const { uid } = await gravaUsuario(p?.user_id ?? null, email, senha, {});
   await admin.from('perfis').upsert({ user_id: uid, papel: conv.papel, nome, email, ativo: true }, { onConflict: 'user_id' });
-  await admin.from('codigos_acesso').update({ usado_em: new Date().toISOString() }).eq('id', codId);
+  await admin.from('codigos_acesso').update({ usado_em: new Date().toISOString() }).eq('id', cod.id);
   await tentativa(chave, true);
   await log(p ? 'equipe_senha_redefinida' : 'equipe_ativada', { user_id: uid, detalhe: { email, papel: conv.papel } });
   const ses = await sessao(email, senha);

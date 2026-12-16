@@ -64,9 +64,14 @@
   .grade thead .titulo { font-size: 13px; }
   .grade .nome, .grade .cargo { text-align: left; padding: 4px 8px; position: sticky; background: #fff; z-index: 1; }
   .grade .nome { left: 0; min-width: 150px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-  .grade .cargo { left: 150px; min-width: 150px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; color: var(--tinta-2); box-shadow: 1px 0 #e6e1d7; line-height: 1.15; font-size: 11px; }
+  .grade .cargo { left: 150px; min-width: 150px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; color: var(--tinta-2); box-shadow: 1px 0 #e6e1d7; font-size: 11px; }
   .grade thead .nome, .grade thead .cargo { background: #f1ede4; z-index: 2; }
-  .grade tr.grupo td { border-top: 2px solid #cfc8b8; }
+  .grade tr.setor td { text-align: left; background: var(--abismo); color: var(--cal); padding: 6px 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; border-color: var(--abismo); }
+  .grade tr.setor td span { position: sticky; left: 8px; }
+  .grade tr.setor td small { color: var(--turquesa); letter-spacing: .04em; text-transform: none; font-weight: 400; margin-left: 8px; position: sticky; left: 140px; }
+  .grade tr.subtotal td { background: #faf8f3; color: var(--tinta-2); padding: 3px 2px; font-size: 11px; }
+  .grade tr.subtotal td.nome { background: #faf8f3; font-weight: 400; }
+  .grade tr.subtotal td.falta { color: var(--alerta); font-weight: 700; background: #fdecec; }
   .grade td.c { height: 26px; min-width: 33px; padding: 0 2px; cursor: pointer; font-weight: 600; user-select: none; position: relative; }
   .grade td.c:hover { outline: 2px solid var(--abismo); outline-offset: -2px; }
   .grade td.c.erro::after { content: ""; position: absolute; inset: 1px; border: 2px dashed #fff; outline: 2px solid var(--alerta); outline-offset: -1px; pointer-events: none; }
@@ -119,7 +124,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><strong>Yacht Club São Vicente</strong><span>Gerador de escalas · versão 4</span></div>
+  <div class="brand"><strong>Yacht Club São Vicente</strong><span>Gerador de escalas · versão 5</span></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="escala" aria-selected="true">Escala</button>
     <button role="tab" data-tab="equipe" aria-selected="false">Equipe</button>
@@ -686,7 +691,7 @@
 
     let h = '<div class="gridwrap"><table class="grade"><thead><tr><th class="nome titulo" colspan="1">Funcionário</th><th class="cargo"></th>';
     for (let d = 0; d < n; d++) h += `<th class="${dow[d] === 0 || dow[d] === 6 ? 'fds' : ''}${dias.has(d) ? ' diaerro' : ''}">${DIAS[dow[d]]}</th>`;
-    h += `<th class="res" colspan="${st.turnos.length + 3}">No mês</th></tr><tr><th class="nome">Nome</th><th class="cargo">Setor / cargo</th>`;
+    h += `<th class="res" colspan="${st.turnos.length + 3}">No mês</th></tr><tr><th class="nome">Nome</th><th class="cargo">Cargo</th>`;
     for (let d = 0; d < n; d++) h += `<th class="${dow[d] === 0 || dow[d] === 6 ? 'fds' : ''}">${d + 1}</th>`;
     h += `<th class="res" title="Folgas">F</th>${st.turnos.map((t) => `<th class="res">${esc(t.rotulo)}</th>`).join('')}<th class="res" title="Horas no mês">Horas</th><th class="res" title="Domingos de folga">Dom.</th></tr></thead><tbody>`;
 
@@ -694,40 +699,42 @@
     const curtos = new Map(st.equipe.map((e) => [e.id, nomeCurto(e.nome)]));
     const vezes = {}; for (const v of curtos.values()) vezes[v] = (vezes[v] || 0) + 1;
     for (const e of st.equipe) if (vezes[curtos.get(e.id)] > 1) { const p = e.nome.trim().split(/\s+/).filter((w) => !PEQUENAS.has(w.toLowerCase())); curtos.set(e.id, p.length > 2 ? `${p[0]} ${p[1]} ${p[p.length - 1]}` : e.nome); }
-    let ultimo = null;
-    for (const e of ordenada()) {
-      const g = esc_.grade[e.id] || [];
-      const cg = setorDe(e);
-      h += `<tr class="${ultimo !== null && ultimo !== cg ? 'grupo' : ''}"><td class="nome" title="${esc(e.nome)}">${esc(curtos.get(e.id))}</td><td class="cargo" title="${esc(cargoDe(e))}"><b style="font-weight:500;color:var(--tinta)">${esc(cg)}</b><br><small>${esc(cargoDe(e))}</small></td>`;
-      ultimo = cg;
-      const cont = { F: 0 }; st.turnos.forEach((t) => (cont[t.id] = 0));
-      let min_ = 0, dom = 0;
-      for (let d = 0; d < n; d++) {
-        const c = g[d];
-        if (c == null) { h += `<td class="c vazia" data-e="${e.id}" data-d="${d}"></td>`; continue; }
-        if (c in cont) cont[c]++;
-        if (c === 'F' && dow[d] === 0) dom++;
-        if (T[c]) min_ += trabalhado(T[c]);
-        const bg = cor(c, T);
-        h += `<td class="c${cel.has(`${e.id}:${d}`) ? ' erro' : ''}" data-e="${e.id}" data-d="${d}" style="background:${esc(bg)};color:${contraste(bg)}">${esc(rotulo(c, T))}</td>`;
-      }
-      h += `<td class="res">${cont.F}</td>${st.turnos.map((t) => `<td class="res">${cont[t.id]}</td>`).join('')}<td class="res">${fmtH(min_)}</td><td class="res">${dom}</td></tr>`;
-    }
-    h += '</tbody><tfoot>';
-    const usados = new Set(Object.values(esc_.grade).flat());
-    for (const t of st.turnos.filter((x) => usados.has(x.id))) {
-      h += `<tr><td class="nome" colspan="2">Em serviço no ${esc(t.rotulo)}</td>`;
-      for (let d = 0; d < n; d++) {
-        const c = st.equipe.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length;
-        let falta = false;
-        for (const [cargo, lista] of grupos()) {
-          const m = semCobertura(dow[d]) ? 0 : +((st.cobertura[cargo] || {})[t.id]) || 0;
-          if (m && lista.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length < m) falta = true;
+    const ncol = 2 + n + st.turnos.length + 3;
+    const trabalha = (e, d) => { const c = (esc_.grade[e.id] || [])[d]; return c != null && c !== 'F'; };
+    for (const [setor, lista] of grupos()) {
+      // faixa com o nome do setor
+      h += `<tr class="setor"><td colspan="${ncol}"><span>${esc(setor)}</span> <small>${lista.length} funcionário${lista.length > 1 ? 's' : ''}</small></td></tr>`;
+      for (const e of lista) {
+        const g = esc_.grade[e.id] || [];
+        h += `<tr><td class="nome" title="${esc(e.nome)}">${esc(curtos.get(e.id))}</td><td class="cargo" title="${esc(cargoDe(e))}">${esc(cargoDe(e))}</td>`;
+        const cont = { F: 0 }; st.turnos.forEach((t) => (cont[t.id] = 0));
+        let min_ = 0, dom = 0;
+        for (let d = 0; d < n; d++) {
+          const c = g[d];
+          if (c == null) { h += `<td class="c vazia" data-e="${e.id}" data-d="${d}"></td>`; continue; }
+          if (c in cont) cont[c]++;
+          if (c === 'F' && dow[d] === 0) dom++;
+          if (T[c]) min_ += trabalhado(T[c]);
+          const bg = cor(c, T);
+          h += `<td class="c${cel.has(`${e.id}:${d}`) ? ' erro' : ''}" data-e="${e.id}" data-d="${d}" style="background:${esc(bg)};color:${contraste(bg)}">${esc(rotulo(c, T))}</td>`;
         }
+        h += `<td class="res">${cont.F}</td>${st.turnos.map((t) => `<td class="res">${cont[t.id]}</td>`).join('')}<td class="res">${fmtH(min_)}</td><td class="res">${dom}</td></tr>`;
+      }
+      // quantos do setor trabalham em cada dia (vermelho se ficar abaixo do mínimo)
+      const cob = st.cobertura[setor] || {};
+      const minimo = st.turnos.reduce((s_, t) => s_ + (+cob[t.id] || 0), 0);
+      h += `<tr class="subtotal"><td class="nome" colspan="2">Em serviço${minimo ? ` <small>(mínimo ${minimo})</small>` : ''}</td>`;
+      for (let d = 0; d < n; d++) {
+        const c = lista.filter((e) => trabalha(e, d)).length;
+        const falta = !semCobertura(dow[d]) && st.turnos.some((t) => (+cob[t.id] || 0) > lista.filter((e) => (esc_.grade[e.id] || [])[d] === t.id).length);
         h += `<td class="${falta ? 'falta' : ''}">${c}</td>`;
       }
       h += `<td class="res" colspan="${st.turnos.length + 3}"></td></tr>`;
     }
+    h += '</tbody><tfoot>';
+    h += `<tr><td class="nome" colspan="2">Em serviço no clube</td>`;
+    for (let d = 0; d < n; d++) h += `<td>${st.equipe.filter((e) => trabalha(e, d)).length}</td>`;
+    h += `<td class="res" colspan="${st.turnos.length + 3}"></td></tr>`;
     h += `<tr><td class="nome" colspan="2">De folga</td>`;
     for (let d = 0; d < n; d++) h += `<td>${st.equipe.filter((e) => (esc_.grade[e.id] || [])[d] === 'F').length}</td>`;
     h += `<td class="res" colspan="${st.turnos.length + 3}"></td></tr></tfoot></table></div>`;
@@ -956,8 +963,10 @@
     let h = `<tr><td colspan="${n + 3}" style="font-size:14pt;font-weight:bold">Yacht Club São Vicente · Escala de ${MESES[M - 1]} de ${Y}</td></tr>`;
     h += `<tr>${td('Funcionário', 'font-weight:bold;background:#e4ddcd')}${td('', 'background:#e4ddcd')}${td('', 'background:#e4ddcd')}${dow.map((w) => td(DIAS[w], 'font-weight:bold;background:#e4ddcd')).join('')}</tr>`;
     h += `<tr>${td('Nome', 'font-weight:bold;background:#f1ede4;text-align:left')}${td('Setor', 'font-weight:bold;background:#f1ede4;text-align:left')}${td('Cargo', 'font-weight:bold;background:#f1ede4;text-align:left')}${Array.from({ length: n }, (_, d) => td(d + 1, 'font-weight:bold;background:#f1ede4')).join('')}</tr>`;
+    let setorAtual = null;
     for (const f of ordenada()) {
       const g = e.grade[f.id] || [];
+      if (setorDe(f) !== setorAtual) { setorAtual = setorDe(f); h += `<tr><td colspan="${n + 3}" style="background:#04202c;color:#f7f5f0;font-weight:bold;text-transform:uppercase;letter-spacing:1px">${esc(setorAtual)}</td></tr>`; }
       h += `<tr>${td(f.nome, 'text-align:left')}${td(setorDe(f), 'text-align:left')}${td(cargoDe(f), 'text-align:left')}`;
       for (let d = 0; d < n; d++) { const c = g[d]; if (c == null) { h += td(''); continue; } const bg = cor(c, T); h += td(rotulo(c, T), `background:${bg};color:${contraste(bg)};font-weight:bold`); }
       h += '</tr>';

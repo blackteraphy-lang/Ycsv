@@ -3,3 +3,4 @@ dist
 public/frames-hd
 .env
 .env*.local
+.previa

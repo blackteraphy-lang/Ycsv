@@ -102,7 +102,8 @@ $$('[data-aba]').forEach((b) => b.addEventListener('click', () => aba(b.dataset.
 function aba(nome) {
   $$('[data-aba]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === nome)));
   $$('[data-painel]').forEach((p) => (p.hidden = p.dataset.painel !== nome));
-  ({ socios: carregaSocios, financeiro: carregaFinanceiro, comunicados: carregaComunicados, equipe: carregaEquipe, registro: carregaRegistro })[nome]();
+  contaPendentes();
+  ({ socios: carregaSocios, financeiro: carregaFinanceiro, reservas: carregaReservas, comunicados: carregaComunicados, equipe: carregaEquipe, registro: carregaRegistro })[nome]();
 }
 
 // ---------------------------------------------------------------- sócios
@@ -478,6 +479,144 @@ function lerRetornoBanco() {
       e.target.disabled = true;
       plano = null;
       carregaFinanceiro();
+    });
+  });
+}
+
+// ---------------------------------------------------------------- reservas
+const STATUS_RES = { pendente: 'Aguardando', confirmada: 'Confirmada', recusada: 'Recusada', cancelada: 'Cancelada' };
+const SELO_RES = { pendente: 'pendente', confirmada: 'regular', recusada: 'suspenso', cancelada: 'desligado' };
+const hojeSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+let reservasLista = [];
+
+async function contaPendentes() {
+  const { count } = await sb.from('reservas').select('id', { count: 'exact', head: true }).eq('status', 'pendente').gte('data', hojeSP());
+  const b = $('[data-cont-res]');
+  b.textContent = count || '';
+  b.hidden = !count;
+}
+
+$('[data-res-filtro]').addEventListener('change', carregaReservas);
+async function carregaReservas() {
+  const filtro = $('[data-res-filtro]').value;
+  let q = sb.from('reservas').select('*, espacos(nome), socios(matricula, nome, celular, whatsapp)');
+  if (filtro === 'pendente') q = q.eq('status', 'pendente').gte('data', hojeSP()).order('data');
+  else if (filtro === 'futuras') q = q.eq('status', 'confirmada').gte('data', hojeSP()).order('data');
+  else q = q.order('data', { ascending: false });
+  const { data, error } = await q.limit(300);
+  const alvo = $('[data-res-lista]');
+  if (error) { alvo.innerHTML = '<tr><td colspan="6" class="pt-mudo">Não foi possível carregar as reservas.</td></tr>'; return; }
+  reservasLista = data || [];
+  alvo.innerHTML = reservasLista.map((r) => `
+    <tr>
+      <td>${fmtData(r.data)}<br><span class="pt-mudo">${esc(r.turno)}</span></td>
+      <td>${esc(r.espacos?.nome || '')}<br><span class="pt-mudo">${esc(r.protocolo)}</span></td>
+      <td>${esc(r.socios?.nome || '')}<br><span class="pt-mudo">Matrícula ${esc(r.socios?.matricula || '')}</span></td>
+      <td>${r.convidados ?? '—'}</td>
+      <td><span class="pt-selo" data-s="${SELO_RES[r.status]}">${STATUS_RES[r.status]}</span></td>
+      <td class="pt-acoes-l"><button class="pt-link pt-link--botao" data-reserva="${r.id}">${r.status === 'pendente' ? 'Responder' : 'Ver'}</button></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="pt-mudo">${filtro === 'pendente' ? 'Nenhum pedido aguardando resposta.' : 'Nenhuma reserva.'}</td></tr>`;
+  contaPendentes();
+}
+
+$('[data-res-lista]').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-reserva]');
+  if (b) responderReserva(reservasLista.find((r) => r.id === b.dataset.reserva));
+});
+
+function responderReserva(r) {
+  const tel = digitos(r.socios?.whatsapp || r.socios?.celular || '');
+  const ativa = ['pendente', 'confirmada'].includes(r.status) && r.data >= hojeSP();
+  const c = abrir(`
+    <h2 class="pt-h2">Reserva ${esc(r.protocolo)}</h2>
+    <dl class="pt-dados">
+      <div><dt>Espaço</dt><dd>${esc(r.espacos?.nome || '')}</dd></div>
+      <div><dt>Data</dt><dd>${fmtData(r.data)} · ${esc(r.turno)}</dd></div>
+      <div><dt>Sócio</dt><dd>${esc(r.socios?.nome || '')} · matrícula ${esc(r.socios?.matricula || '')}</dd></div>
+      <div><dt>Pessoas</dt><dd>${r.convidados ?? 'Não informado'}</dd></div>
+      <div><dt>Pedido em</dt><dd>${fmtDataHora(r.criado_em)}</dd></div>
+      <div><dt>Situação</dt><dd><span class="pt-selo" data-s="${SELO_RES[r.status]}">${STATUS_RES[r.status]}</span>${r.decidido_em ? ` <span class="pt-mudo">em ${fmtDataHora(r.decidido_em)}</span>` : ''}</dd></div>
+    </dl>
+    ${r.observacao ? `<p class="pt-nota"><strong>Observação do sócio:</strong> ${esc(r.observacao)}</p>` : ''}
+    ${ativa ? `<label class="pt-campo"><span>Resposta ao sócio (aparece no portal)</span><textarea rows="3" maxlength="1000" data-resposta>${esc(r.resposta || '')}</textarea></label>` : r.resposta ? `<p class="pt-nota"><strong>Resposta:</strong> ${esc(r.resposta)}</p>` : ''}
+    <p class="pt-erro" role="alert" data-erro hidden></p>
+    <div class="pt-acoes">
+      ${r.status === 'pendente' && ativa ? '<button class="btn btn--marinho" type="button" data-decide="confirmada">Confirmar</button><button class="btn btn--linha" type="button" data-decide="recusada">Recusar</button>' : ''}
+      ${r.status === 'confirmada' && ativa ? '<button class="btn btn--linha" type="button" data-decide="cancelada">Cancelar reserva</button>' : ''}
+      ${tel.length >= 10 ? `<a class="btn btn--linha" href="https://wa.me/55${tel}" target="_blank" rel="noopener">WhatsApp do sócio</a>` : ''}
+      <button class="btn btn--linha" type="button" data-fechar>Fechar</button>
+    </div>`);
+  $$('[data-decide]', c).forEach((b) => b.addEventListener('click', async () => {
+    const status = b.dataset.decide;
+    const resposta = $('[data-resposta]', c)?.value.trim() || null;
+    if (status !== 'confirmada' && !resposta) return erro(c, 'Escreva o motivo na resposta ao sócio.');
+    await ocupado(b, async () => {
+      const { error } = await sb.from('reservas').update({ status, resposta, decidido_por: eu.user_id, decidido_em: new Date().toISOString(), atualizado_em: new Date().toISOString() }).eq('id', r.id);
+      if (error) return erro(c, 'Não foi possível gravar. Tente de novo.');
+      dlg.close();
+      carregaReservas();
+    });
+  }));
+}
+
+$('[data-espacos]').addEventListener('click', listaEspacos);
+async function listaEspacos() {
+  const { data } = await sb.from('espacos').select('*').order('ordem').order('nome');
+  const c = abrir(`
+    <h2 class="pt-h2">Espaços para reserva</h2>
+    <p class="pt-nota">Só aparecem no portal os espaços ativos. Os horários, a antecedência e as regras ficam a critério do clube.</p>
+    ${data?.length ? `<ul class="pt-res">${data.map((e) => `
+      <li><div class="pt-res__l"><strong>${esc(e.nome)}</strong><small>${e.turnos.map(esc).join(' · ')}${e.capacidade ? ` · até ${e.capacidade} pessoas` : ''}</small></div>
+      <div class="pt-res__d"><span class="pt-selo" data-s="${e.ativo ? 'regular' : 'desligado'}">${e.ativo ? 'Ativo' : 'Fora do portal'}</span><button class="pt-link pt-link--botao" type="button" data-espaco="${e.id}">Editar</button></div></li>`).join('')}</ul>`
+      : '<p class="pt-vazio">Nenhum espaço cadastrado.</p>'}
+    <div class="pt-acoes"><button class="btn btn--marinho" type="button" data-novo-espaco>Novo espaço</button><button class="btn btn--linha" type="button" data-fechar>Fechar</button></div>`);
+  $('[data-novo-espaco]', c).addEventListener('click', () => editaEspaco(null));
+  $$('[data-espaco]', c).forEach((b) => b.addEventListener('click', () => editaEspaco(data.find((e) => e.id === b.dataset.espaco))));
+}
+
+function editaEspaco(e) {
+  const c = abrir(`
+    <h2 class="pt-h2">${e ? 'Editar espaço' : 'Novo espaço'}</h2>
+    <form class="pt-form" data-form="espaco" novalidate>
+      <label class="pt-campo"><span>Nome</span><input name="nome" maxlength="80" required value="${esc(e?.nome || '')}" /></label>
+      <label class="pt-campo"><span>Descrição (opcional)</span><input name="descricao" maxlength="300" value="${esc(e?.descricao || '')}" /></label>
+      <label class="pt-campo"><span>Horários que o sócio pode escolher</span><input name="turnos" required value="${esc((e?.turnos || ['Dia inteiro']).join(', '))}" /><small>Separe por vírgula. Ex.: Dia inteiro · ou Manhã, Tarde, Noite · ou 18h às 23h.</small></label>
+      <div class="pt-linha">
+        <label class="pt-campo"><span>Capacidade (pessoas)</span><input name="capacidade" type="number" min="1" inputmode="numeric" value="${e?.capacidade ?? ''}" /></label>
+        <label class="pt-campo"><span>Reservas ativas por sócio</span><input name="limite_ativas" type="number" min="1" inputmode="numeric" value="${e?.limite_ativas ?? ''}" /><small>Vazio: sem limite.</small></label>
+      </div>
+      <div class="pt-linha">
+        <label class="pt-campo"><span>Antecedência mínima (dias)</span><input name="antecedencia_min_dias" type="number" min="0" max="365" inputmode="numeric" required value="${e?.antecedencia_min_dias ?? 1}" /></label>
+        <label class="pt-campo"><span>Até quantos dias à frente</span><input name="antecedencia_max_dias" type="number" min="1" max="730" inputmode="numeric" required value="${e?.antecedencia_max_dias ?? 60}" /></label>
+      </div>
+      <label class="pt-campo"><span>Regras de uso (aparecem para o sócio)</span><textarea name="regras" rows="5" maxlength="3000">${esc(e?.regras || '')}</textarea></label>
+      <div class="pt-linha">
+        <label class="pt-campo"><span>Ordem na lista</span><input name="ordem" type="number" inputmode="numeric" value="${e?.ordem ?? 0}" /></label>
+        <label class="pt-check"><input type="checkbox" name="ativo" ${e?.ativo === false ? '' : 'checked'} /> Aberto para reserva no portal</label>
+      </div>
+      <p class="pt-erro" role="alert" data-erro hidden></p>
+      <div class="pt-acoes"><button class="btn btn--marinho" type="submit">Salvar</button><button class="btn btn--linha" type="button" data-voltar>Voltar</button></div>
+    </form>`);
+  const f = $('[data-form="espaco"]', c);
+  $('[data-voltar]', c).addEventListener('click', listaEspacos);
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const num = (k) => (f[k].value === '' ? null : Number(f[k].value));
+    const turnos = [...new Set(f.turnos.value.split(',').map((t) => t.trim()).filter(Boolean))];
+    const reg = {
+      nome: f.nome.value.trim(), descricao: f.descricao.value.trim() || null, regras: f.regras.value.trim() || null, turnos,
+      capacidade: num('capacidade'), limite_ativas: num('limite_ativas'), antecedencia_min_dias: num('antecedencia_min_dias') ?? 0,
+      antecedencia_max_dias: num('antecedencia_max_dias') ?? 60, ordem: num('ordem') ?? 0, ativo: f.ativo.checked, atualizado_em: new Date().toISOString(),
+    };
+    if (reg.nome.length < 2) return erro(f, 'Dê um nome ao espaço.');
+    if (!turnos.length || turnos.length > 8 || turnos.some((t) => t.length > 40)) return erro(f, 'Informe de 1 a 8 horários, separados por vírgula.');
+    if (reg.antecedencia_max_dias < reg.antecedencia_min_dias) return erro(f, 'O prazo máximo tem de ser maior que a antecedência mínima.');
+    if ((reg.capacidade != null && reg.capacidade < 1) || (reg.limite_ativas != null && reg.limite_ativas < 1)) return erro(f, 'Capacidade e limite, quando preenchidos, começam em 1.');
+    erro(f);
+    await ocupado($('[type=submit]', f), async () => {
+      const r = e ? await sb.from('espacos').update(reg).eq('id', e.id) : await sb.from('espacos').insert(reg);
+      if (r.error) return erro(f, 'Não foi possível salvar. Confira os campos.');
+      listaEspacos();
     });
   });
 }

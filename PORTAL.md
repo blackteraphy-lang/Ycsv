@@ -148,6 +148,16 @@ Os formulários públicos atuais (Autentique) continuam valendo; dentro do porta
 - Cada carga fica em `financeiro_cargas` (quem, quando, arquivo) e no registro de atividades.
 - Código: `src/portal/financeiro.js` (leitura dos dois formatos) e a aba em `secretaria.js`.
 
+**Área do sócio (seções):** Início (resumo financeiro, atalhos, próximas reservas, comunicados), Financeiro (histórico completo com filtro por ano, título e situação; totais de cobrado, pago e em aberto; data e valor pagos quando vêm do retorno do banco), Reservas e Meus dados (títulos e dependentes). As seções usam o endereço `#inicio`, `#financeiro`, `#reservas`, `#dados`.
+
+**Reservas de espaços:**
+- O clube decide quais espaços abrir. A secretaria cadastra em Reservas › Espaços e regras: nome, descrição, horários que o sócio escolhe (ex.: "Dia inteiro" ou "Manhã, Tarde, Noite"), capacidade, antecedência mínima e máxima, limite de reservas ativas por sócio e regras de uso. Nada disso vem pronto: sem espaço ativo, o portal manda o sócio falar com a secretaria.
+- O sócio pede pelo portal (função `reservar`, que confere dono do título, unidade não desligada, horário, prazos, capacidade, limite e vaga livre). Cada pedido recebe um protocolo (R2026-00001) e fica "Aguardando a secretaria".
+- A secretaria confirma ou recusa (recusa e cancelamento pedem o motivo, que aparece para o sócio). O sócio pode cancelar a própria reserva até o dia.
+- O mesmo espaço, dia e horário não aceita dois pedidos ativos (índice único). Ver a ocupação (`ocupacao`) não mostra quem reservou.
+- Sem cobrança: taxas de uso, se houver, seguem pelo Condomob.
+- Tudo fica no registro de atividades.
+
 **Primeiro administrador:**
 - Abra `/secretaria/`, toque em "Primeiro acesso ou nova senha".
 - Use o e-mail convidado e o código de ativação passado na conversa.

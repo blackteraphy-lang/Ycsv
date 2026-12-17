@@ -70,6 +70,7 @@
       <nav class="pt-abas" role="tablist" aria-label="Seções">
         <button role="tab" data-aba="socios" aria-selected="true">Sócios</button>
         <button role="tab" data-aba="financeiro" aria-selected="false">Financeiro</button>
+        <button role="tab" data-aba="reservas" aria-selected="false">Reservas <span class="pt-cont" data-cont-res hidden></span></button>
         <button role="tab" data-aba="comunicados" aria-selected="false">Comunicados</button>
         <button role="tab" data-aba="equipe" aria-selected="false" data-so-admin hidden>Equipe</button>
         <button role="tab" data-aba="registro" aria-selected="false">Registro de atividades</button>
@@ -101,6 +102,22 @@
         <div class="pt-tabela"><table>
           <thead><tr><th>Quando</th><th>Origem</th><th>Arquivo</th><th>Registros</th><th>Observação</th></tr></thead>
           <tbody data-fin-cargas></tbody>
+        </table></div>
+      </section>
+
+      <!-- Reservas -->
+      <section data-painel="reservas" hidden>
+        <div class="pt-barra">
+          <label class="pt-campo"><span>Mostrar</span><select data-res-filtro>
+            <option value="pendente">Aguardando resposta</option>
+            <option value="futuras">Próximas confirmadas</option>
+            <option value="todas">Todas</option>
+          </select></label>
+          <button class="btn btn--linha" type="button" data-espacos>Espaços e regras</button>
+        </div>
+        <div class="pt-tabela"><table>
+          <thead><tr><th>Data</th><th>Espaço</th><th>Sócio</th><th>Pessoas</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead>
+          <tbody data-res-lista></tbody>
         </table></div>
       </section>
 

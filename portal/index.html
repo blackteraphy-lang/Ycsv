@@ -84,32 +84,69 @@
         <div data-p="resumo"></div>
       </div>
 
-      <div class="pt-grade">
+      <nav class="pt-secoes" aria-label="Seções do portal">
+        <a href="#inicio" data-secao="inicio" aria-current="page">Início</a>
+        <a href="#financeiro" data-secao="financeiro">Financeiro</a>
+        <a href="#reservas" data-secao="reservas">Reservas</a>
+        <a href="#dados" data-secao="dados">Meus dados</a>
+      </nav>
+
+      <!-- Início -->
+      <div class="pt-grade" data-painel="inicio">
         <section class="pt-card pt-fin" aria-labelledby="t-fin">
-          <div class="pt-card__hd"><h2 class="pt-h2" id="t-fin">Financeiro</h2><span class="pt-tag">Dados do Condomob</span></div>
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-fin">Financeiro</h2><a class="pt-link" href="#financeiro">Ver histórico</a></div>
           <div data-p="financeiro"></div>
         </section>
 
         <section class="pt-card" aria-labelledby="t-atalhos">
           <div class="pt-card__hd"><h2 class="pt-h2" id="t-atalhos">Atalhos</h2></div>
           <ul class="pt-atalhos">
+            <li><a href="#reservas"><strong>Reservar espaço</strong><span>Peça a reserva e acompanhe a resposta</span></a></li>
             <li><a href="/formularios/socio/"><strong>Atualizar cadastro</strong><span>Seus dados e dependentes, com assinatura digital</span></a></li>
             <li><a href="/formularios/embarcacao/"><strong>Embarcação e marinheiro</strong><span>Ficha da garagem náutica</span></a></li>
             <li><a href="https://wa.me/5513974066058" target="_blank" rel="noopener"><strong>Falar com a secretaria</strong><span>WhatsApp (13) 97406-6058</span></a></li>
-            <li><a href="mailto:secretaria@ycsv.com.br"><strong>Enviar e-mail</strong><span>secretaria@ycsv.com.br</span></a></li>
           </ul>
         </section>
 
-        <section class="pt-card pt-card--largo" aria-labelledby="t-com">
+        <section class="pt-card" aria-labelledby="t-prox">
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-prox">Minhas reservas</h2><a class="pt-link" href="#reservas">Reservar</a></div>
+          <div data-p="proximas"></div>
+        </section>
+
+        <section class="pt-card" aria-labelledby="t-com">
           <div class="pt-card__hd"><h2 class="pt-h2" id="t-com">Comunicados</h2></div>
           <div data-p="comunicados"></div>
         </section>
+      </div>
 
-        <section class="pt-card pt-card--largo" aria-labelledby="t-dados">
-          <div class="pt-card__hd"><h2 class="pt-h2" id="t-dados">Meus dados</h2><a class="pt-link" href="/formularios/socio/">Pedir alteração</a></div>
-          <div data-p="dados"></div>
+      <!-- Financeiro -->
+      <section class="pt-card pt-card--solo" data-painel="financeiro" hidden aria-labelledby="t-hist">
+        <div class="pt-card__hd"><h2 class="pt-h2" id="t-hist">Histórico financeiro</h2><span class="pt-tag">Dados do Condomob</span></div>
+        <div class="pt-filtros">
+          <label class="pt-campo"><span>Ano</span><select data-f="ano"></select></label>
+          <label class="pt-campo" data-f-unidade hidden><span>Título</span><select data-f="unidade"></select></label>
+          <label class="pt-campo"><span>Situação</span><select data-f="situacao"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="pago">Pagas</option><option value="cancelado">Canceladas</option></select></label>
+        </div>
+        <div data-p="historico"></div>
+      </section>
+
+      <!-- Reservas -->
+      <div class="pt-grade" data-painel="reservas" hidden>
+        <section class="pt-card" aria-labelledby="t-res">
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-res">Pedir reserva</h2></div>
+          <div data-p="reservar"></div>
+        </section>
+        <section class="pt-card" aria-labelledby="t-minhas">
+          <div class="pt-card__hd"><h2 class="pt-h2" id="t-minhas">Minhas reservas</h2></div>
+          <div data-p="minhas"></div>
         </section>
       </div>
+
+      <!-- Meus dados -->
+      <section class="pt-card pt-card--solo" data-painel="dados" hidden aria-labelledby="t-dados">
+        <div class="pt-card__hd"><h2 class="pt-h2" id="t-dados">Meus dados</h2><a class="pt-link" href="/formularios/socio/">Pedir alteração</a></div>
+        <div data-p="dados"></div>
+      </section>
     </div>
   </main>
 

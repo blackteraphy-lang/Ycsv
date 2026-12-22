@@ -124,7 +124,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><strong>Yacht Club São Vicente</strong><span>Gerador de escalas · versão 5</span></div>
+  <div class="brand"><strong>Yacht Club São Vicente</strong><span>Gerador de escalas · versão 6</span></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="escala" aria-selected="true">Escala</button>
     <button role="tab" data-tab="equipe" aria-selected="false">Equipe</button>
@@ -370,9 +370,13 @@
     // 0) domingos de folga planejados: em cada domingo, folga quem está há mais domingos trabalhando
     const domPlan = new Set();
     const nDom = Math.max(1, +R.domingo || 1);
-    const ehFlex = (e) => (e.regime === '6x1' || e.regime === '5x2') && (e.folgaFixa === '' || e.folgaFixa == null);
+    // 5×2 com um dia fixo: esse dia é sempre folga e a outra folga da semana é gerada (domingo, quando cai, conta como ela)
+    const temFixo = (e) => e.folgaFixa !== '' && e.folgaFixa != null;
+    const meioFixo = (e) => e.regime === '5x2' && temFixo(e);
+    const ehFlex = (e) => (e.regime === '6x1' || e.regime === '5x2') && (!temFixo(e) || e.regime === '5x2');
+    const domPorMes = (e) => e.regime === '5x2' && (+e.domMes || 0) > 0 && !(meioFixo(e) && +e.folgaFixa === 0);
     for (const [cargo, lista] of G) {
-      const flex = lista.filter(ehFlex);
+      const flex = lista.filter((e) => ehFlex(e) && !domPorMes(e) && !(meioFixo(e) && +e.folgaFixa === 0));
       if (!flex.length) continue;
       const cob = st.cobertura[cargo] || {};
       const minTot = Object.entries(cob).reduce((s, [id, v]) => s + (T[id] ? (+v || 0) : 0), 0);
@@ -401,7 +405,7 @@
       const { Y, M } = infoMes(st.mes);
       const doms = [...Array(n).keys()].filter((d) => dow[d] === 0);
       for (const lista of G.values()) {
-        const pessoas = lista.filter((e) => e.regime === 'fixa' && !(e.folgasDias || []).map(Number).includes(0) && (+e.domMes || 0) > 0);
+        const pessoas = lista.filter((e) => (e.regime === 'fixa' && !(e.folgasDias || []).map(Number).includes(0) && (+e.domMes || 0) > 0) || domPorMes(e));
         if (!pessoas.length || !doms.length) continue;
         const rot = (Y * 12 + M) % pessoas.length;
         // quem tem mais domingos entra primeiro, para os domingos da mesma pessoa ficarem espaçados
@@ -421,6 +425,8 @@
         });
       }
     }
+    // no 5×2 com domingos por mês, o revezamento acima vale como plano de domingos
+    for (const k of domFixa) domPlan.add(k);
     const folgaFixaHoje = (e, d) => {
       const dias = (e.folgasDias || []).map(Number), wd = dow[d];
       if (wd === 0) return dias.includes(0) || domFixa.has(`${e.id}:${d}`);
@@ -522,10 +528,7 @@
           if (e.regime === '12x36') off = (d + I[e.id].fase) % 2 === 1;
           else if (e.regime === 'fixa') off = folgaFixaHoje(e, d);
           else if (e.regime === 'segsex') off = wd === 0 || wd === 6;
-          else if (e.folgaFixa !== '' && e.folgaFixa != null) {
-            const f = +e.folgaFixa;
-            off = wd === f || (e.regime === '5x2' && wd === (f + 1) % 7);
-          }
+          else if (e.regime !== '5x2' && temFixo(e)) off = wd === +e.folgaFixa;
           if (off === null) flex.push(e);
           else { grade[e.id][d] = off ? 'F' : 'W'; if (!off) fixosTrabalham++; }
         }
@@ -537,16 +540,20 @@
           for (const e of flex) {
             let D = d + Math.max(0, reg(e).max - I[e.id].consec);
             let p = null;
-            for (let x = d; x <= Math.min(D, n - 1); x++) if (dow[x] === 0 && domPlan.has(`${e.id}:${x}`)) { p = x; break; }
+            // folga já garantida antes do prazo: domingo planejado ou o dia fixo do 5×2
+            for (let x = d; x <= Math.min(D, n - 1); x++) if ((dow[x] === 0 && domPlan.has(`${e.id}:${x}`)) || (meioFixo(e) && dow[x] === +e.folgaFixa)) { p = x; break; }
             if (p === null) while (D > d && D < n && dow[D] === 0) D--;
             prazo.set(e, D); domProx.set(e, p);
           }
-          const forcados = flex.filter((e) => prazo.get(e) <= d && (domProx.get(e) === null || domProx.get(e) === d));
+          const fixoHoje = (e) => meioFixo(e) && wd === +e.folgaFixa;
+          const forcados = flex.filter((e) => fixoHoje(e) || (prazo.get(e) <= d && (domProx.get(e) === null || domProx.get(e) === d)));
           const domObrig = dom ? flex.filter((e) => domPlan.has(`${e.id}:${d}`)) : [];
           const urgentes = flex.filter((e) => prazo.get(e) - d === 1 && domProx.get(e) === null);
           // folgas que ainda faltam na semana (fora o domingo planejado) e dias úteis que sobram para elas
           const falta = new Map();
-          for (const e of flex) falta.set(e, cota(e, d) - offSem(e, d) - (domNaSemana(e, d) && !dom ? 1 : 0));
+          // dia fixo ainda por vir nesta semana já tem a sua folga reservada
+          const fixoAdiante = (e) => { if (!meioFixo(e)) return false; for (let x = d + 1; x <= semFim(d); x++) if (dow[x] === +e.folgaFixa) return true; return false; };
+          for (const e of flex) falta.set(e, cota(e, d) - offSem(e, d) - (domNaSemana(e, d) && !dom ? 1 : 0) - (fixoAdiante(e) ? 1 : 0));
           const uteis = diasUteisAte(d);
           const semanais = dom ? [] : flex.filter((e) => falta.get(e) > 0 && falta.get(e) >= uteis);
           const obrig = new Set([...forcados, ...domObrig, ...urgentes, ...semanais]);
@@ -567,6 +574,10 @@
             const f = falta.get(e);
             if (f <= 0) return -1e4 + rnd();                  // já tirou as folgas da semana
             let s = f / Math.max(1, uteis) * 3;               // folga “devida” na semana
+            // se o domingo da semana seguinte é de folga, a folga gerada desta semana vai para o fim dela,
+            // para não passar de 6 dias seguidos até a próxima folga
+            const domSeg = semFim(d) + 7;
+            if (meioFixo(e) && domPlan.has(`${e.id}:${domSeg}`)) s -= uteis * 0.8;
             s -= (prazo.get(e) - d) * 0.5;                    // prazo mais curto primeiro
             if (d > 0 && grade[e.id][d - 1] === 'F' && r.fpw === 1) s -= 0.8; // evita duas folgas seguidas no 6×1
             // prefere dar folga a quem está num turno com gente sobrando
@@ -600,6 +611,7 @@
     const lista = [];
     const problemas = { push: (tipo, msg) => lista.push({ tipo, msg }) };
     const cel = new Set(), dias = new Set();
+    const temFixoV = (e) => e.folgaFixa !== '' && e.folgaFixa != null;
     const nomeDia = (d) => `${String(d + 1).padStart(2, '0')} (${DIAS[dow[d]]})`;
     // cobertura
     for (const [cargo, lista] of grupos()) {
@@ -609,7 +621,7 @@
         for (const t of st.turnos) {
           const m = +cob[t.id] || 0; if (!m) continue;
           const c = lista.filter((e) => (esc.grade[e.id] || [])[d] === t.id).length;
-          if (c < m) { problemas.push('cobertura', `Dia ${nomeDia(d)}: ${cargo} com ${c} de ${m} no ${t.rotulo}.`); dias.add(d); }
+          if (c < m) { problemas.push('cobertura', `Dia ${nomeDia(d)}: ${cargo} com ${c} de ${m} no ${t.rotulo.replace(/\.$/, '')}.`); dias.add(d); }
         }
       }
     }
@@ -628,6 +640,15 @@
           const c = doms.filter((d) => g[d] === 'F').length, quer = Math.min(+e.domMes, doms.length);
           if (c !== quer) problemas.push('domingo', `${e.nome}: ${c} domingo${c === 1 ? '' : 's'} de folga no mês (o combinado são ${quer}).`);
         }
+      }
+      if (e.regime === '5x2' && temFixoV(e)) {
+        for (let d = 0; d < n; d++) if (dow[d] === +e.folgaFixa && g[d] !== 'F') { problemas.push('semana', `${e.nome}, dia ${nomeDia(d)}: é o dia de folga fixa e está trabalhando.`); cel.add(`${e.id}:${d}`); }
+      }
+      const domMesV = e.regime === '5x2' && (+e.domMes || 0) > 0 && !(temFixoV(e) && +e.folgaFixa === 0);
+      if (domMesV) {
+        const doms = [...Array(n).keys()].filter((d) => dow[d] === 0);
+        const c = doms.filter((d) => g[d] === 'F').length, quer = Math.min(+e.domMes, doms.length);
+        if (c !== quer) problemas.push('domingo', `${e.nome}: ${c} domingo${c === 1 ? '' : 's'} de folga no mês (o combinado são ${quer}).`);
       }
       // folgas por semana (segunda a domingo, só semanas inteiras dentro do mês)
       if (reg.fpw) for (let a = 0; a + 6 < n; a++) {
@@ -648,7 +669,7 @@
           seguidos++;
           if (seguidos === reg.max + 1) { problemas.push('seguidos', `${e.nome}: ${seguidos} dias seguidos de trabalho até ${nomeDia(d)} (${reg.nome.split(' ')[0]} permite ${reg.max}).`); cel.add(`${e.id}:${d}`); }
         } else seguidos = 0;
-        if (dow[d] === 0 && reg.fpw) {
+        if (dow[d] === 0 && reg.fpw && !domMesV) {
           if (c === 'F') domSem = 0;
           else if (++domSem === (+R.domingo || 1)) { problemas.push('domingo', `${e.nome}: ${domSem} domingos seguidos sem folga até ${nomeDia(d)}.`); cel.add(`${e.id}:${d}`); }
         }
@@ -759,7 +780,8 @@
       const celFolga = e.regime === 'fixa'
         ? `<div>${ordemDias.map((k) => `<label class="chk"><input type="checkbox" data-fd="${k}"${fd.includes(k) ? ' checked' : ''}>${DIAS[k]}</label>`).join('')}</div>`
           + (fd.includes(0) ? '' : `<div style="margin-top:4px"><input type="number" data-k="domMes" min="0" max="5" value="${+e.domMes || 0}" style="width:52px"> domingo(s) de folga no mês${fd.filter((x) => x !== 0).length ? `; nessa semana trabalha na <select data-k="trocaDia"><option value="">automático</option>${fd.filter((x) => x !== 0).map((k) => `<option value="${k}"${String(e.trocaDia) === String(k) ? ' selected' : ''}>${DIAS_LONGOS[k]}</option>`).join('')}</select>` : ''}</div>`)
-        : `<select data-k="folgaFixa"${fixoOk ? '' : ' disabled'}><option value="">rotativa</option>${DIAS_LONGOS.map((d, k) => `<option value="${k}"${String(e.folgaFixa) === String(k) ? ' selected' : ''}>${e.regime === '5x2' ? `${d} e ${DIAS_LONGOS[(k + 1) % 7]}` : d}</option>`).join('')}</select>`;
+        : `<select data-k="folgaFixa"${fixoOk ? '' : ' disabled'}><option value="">${e.regime === '5x2' ? 'as 2 geradas' : 'rotativa'}</option>${DIAS_LONGOS.map((d, k) => `<option value="${k}"${String(e.folgaFixa) === String(k) ? ' selected' : ''}>${e.regime === '5x2' ? `${d} + 1 gerada` : d}</option>`).join('')}</select>`
+          + (e.regime === '5x2' ? `<div style="margin-top:4px"><input type="number" data-k="domMes" min="0" max="5" value="${+e.domMes || 0}" style="width:52px"> domingo(s) de folga no mês <small style="color:var(--tinta-2)">(0 = regra geral)</small></div>` : '');
       h += `<tr data-i="${i}">
         <td><input type="text" data-k="nome" value="${esc(e.nome)}" style="width:220px"></td>
         <td><input type="text" data-k="setor" value="${esc(e.setor || '')}" list="setoresList" style="width:110px"></td>
